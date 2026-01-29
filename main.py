@@ -1,94 +1,92 @@
-#file name : main.py
+"""MintyBot v0.1.0_rc2 - Main Entry Point"""
 
-#todo: module당 폴더 1개씩 refac.
-
-#imports
-import os,sys
-from config import minty_env
-minty_env.minty_config()
-
-import asyncio, discord
+import os
+import sys
+import asyncio
 import atexit
-from MGPT2 import MGPT2_function
-from gtts import gTTS
-from src import MintyBot,channel_init,etcfunction,MintyCurrency,MintyMusic, MintyCurrency_shop
+
+import discord
 from dotenv import load_dotenv
+
+from config import minty_env
+from src import MintyBot, channel_init, etcfunction, MintyCurrency, MintyMusic, MintyCurrency_shop
 from mintyrank import rank, rankprocess
-from MintyGPT2 import MGPT2
 
-#private variables
-
-os.system('cls' if os.name == 'nt' else 'clear')  #windows and linux clear console
+# Initialize environment
+minty_env.minty_config()
+os.system('clear' if os.name != 'nt' else 'cls')
 
 client = MintyBot.client
 
-#chat events
+
 @client.event
 async def on_ready():
-
-    print(f"봇이 로그인되었습니다: {client.user.name}")
-
-    #MintyBot-Main DB Connection
-    MintyBot.get_db()  #Main DB Connection
-
-    #rank DB Connection
-    rank.get_db()   #rank DB Connection 
-
-    #MintyCurrency DB Connection
-    await MintyCurrency.MCORM_Init()
-
-    #MGPT2-Load
-    await MGPT2_function.initialize()
-    # 봇 이름 변경
+    """Bot startup event handler"""
+    try:
+        print(f"봇이 로그인되었습니다: {client.user.name}")
+        
+        # Database connections
+        MintyBot.get_db()
+        rank.get_db()
+        await MintyCurrency.MCORM_Init()
+        
+        # Load MGPT2 models (optional)
+        try:
+            if os.getenv("MGPT2_Enable", "false").lower() == "true":
+                from MGPT2 import MGPT2_function
+                await MGPT2_function.initialize()
+        except Exception as e:
+            print(f"[MintyBot] MGPT2 로드 실패 (선택적): {e}")
+        
+        print("[MintyBot] 모든 초기화 완료")
+    except Exception as e:
+        print(f"[MintyBot] 초기화 중 에러 발생: {e}")
+        raise
 
 
 @client.event
 async def on_message(message):
-    if message.author == client.user: # 봇 자신이 보내는 메세지는 무시
-        return       
+    """Message event handler"""
+    if message.author == client.user:
+        return
     
-    print(f"[채널 ID] {message.channel.id}")  # Mintybot 채널 감지
-    # 여기서 필요한 코드 추가 가능
-    print(f"[Mintybot_dev] message.author={message}")
-    print(f"[Mintybot_dev] message.channel={message.channel}")
-    
-    #channel checker
-    if MintyBot.is_channel_enabled(message.channel.id):
+    try:
+        # Channel validation
+        if MintyBot.is_channel_enabled(message.channel.id):
+            # Process rank and currency
+            await rankprocess.rank_process(message)
+            await MintyCurrency.Currency_process(message)
+        
+        # Process commands
+        await client.process_commands(message)
+    except Exception as e:
+        print(f"[MintyBot] on_message 에러: {e}")
 
 
-
-        #from here, auto process rank and other commands
-
-        await rankprocess.rank_process(message)
-        await MintyCurrency.Currency_process(message)
-    await client.process_commands(message)
-
-
-
-
-@client.command()
-async def on_avatar(ctx):
-    await ctx.send("test point")
-    await ctx.author.getuser()
 
 
 def on_exit():
-
-    print("program halted!")
+    """Cleanup on program exit"""
+    print("[MintyBot] 프로그램 종료")
 
 
 async def main():
-    
-    atexit.register(on_exit)
-    load_dotenv()
-    #if os.getenv('MGPT2_Enable') == "true":
-    #    MGPT_Load_Flag = True
-    await client.start(os.getenv('DISCORD_TOKEN'))
+    """Main entry point"""
+    try:
+        atexit.register(on_exit)
+        load_dotenv()
+        
+        discord_token = os.getenv('DISCORD_TOKEN')
+        if not discord_token:
+            raise ValueError("DISCORD_TOKEN이 설정되지 않았습니다.")
+        
+        await client.start(discord_token)
+    except Exception as e:
+        print(f"[MintyBot] 실행 중 에러: {e}")
+        raise
 
 
-
-if __name__=="__main__":
-    
+if __name__ == "__main__":
     asyncio.run(main())
 
 

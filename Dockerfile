@@ -25,12 +25,17 @@ WORKDIR /app
 
 COPY --from=builder /app /app
 
-# 환경변수 불러오기 for dotenv
-RUN export PATH="/mnt/highspeed_docker/Mintybot/bin:$PATH"
+# Create necessary directories with proper permissions
+RUN mkdir -p /app/music /app/tts /app/tmp /app/hf_cache /app/torch_cache && \
+    chmod -R 755 /app/music /app/tts /app/tmp /app/hf_cache /app/torch_cache
 
-# mintybot 사용자 생성 (권한 문제 방지)
-RUN groupadd -r mintybot && useradd -r -g mintybot mintybot
+# Create non-root user with home directory
+RUN groupadd -r mintybot && useradd -r -g mintybot -d /app mintybot
+
+# Set ownership of entire app directory
+RUN chown -R mintybot:mintybot /app
+
 USER mintybot
 
-# 앱 실행
+# Run application
 CMD [".venv/bin/python", "main.py"]

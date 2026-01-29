@@ -1,20 +1,68 @@
 # Python-generated files
 __pycache__/
 *.py[oc]
+*.pyo
+*.pyd
+.Python
 build/
 dist/
 wheels/
 *.egg-info
+*.egg
+MANIFEST
 
 # Virtual environments
-.venv
-.env
-#token files
-token/TOKEN.txt
-music/*
+.venv/
+venv/
+ENV/
+env/
 
-#GPT2 Model results
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Token files
+token/
+TOKEN.txt
+
+# Music files
+music/*
+!music/.gitkeep
+
+# GPT2 Model results
 results/*
-results/checkpoint-100/*
+!results/.gitkeep
 logs/
+*.log
+
+# Cache directories
+app/hf_cache/
+app/torch_cache/
+app/tmp/
+__pycache__/
+
+# TTS files
+tts/*.mp3
+tts/*.wav
+!tts/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Docker
+.dockerignore
 

@@ -1,31 +1,45 @@
-#file name : MintyMusic.py
+"""MintyMusic - Music playback functionality for MintyBot"""
+
+import os
+
+import discord
+import yt_dlp
 
 from src import MintyBot
 from src.lib import MintyMusic_lib
-import yt_dlp
-import discord
 
-client=MintyBot.client
-voiceclient=MintyBot.voiceclient
-orient = "./music/"
+client = MintyBot.client
+voiceclient = MintyBot.voiceclient
 
+MUSIC_DIR = "./music/"
 music_count = MintyMusic_lib.music_count
-music_filename = ""
 music_queue = MintyMusic_lib.music_queue
 
 
 @client.command()
 async def join(ctx):
+    """Join the voice channel"""
     if ctx.author.voice and ctx.author.voice.channel:
         channel = ctx.author.voice.channel
-        await ctx.send("Still Developing")
-        await channel.connect()
+        try:
+            await channel.connect()
+            await ctx.send(f"{channel.name} 채널에 접속했습니다.")
+        except Exception as e:
+            await ctx.send(f"음성 채널 접속 중 에러: {e}")
     else:
-        await ctx.send("you're not in Voice Channel")
+        await ctx.send("먼저 음성 채널에 입장해주세요.")
 
 @client.command()
 async def leave(ctx):
-	await client.voice_clients[0].disconnect() #Exit from voice channel
+    """Leave the voice channel"""
+    try:
+        if ctx.voice_client:
+            await ctx.voice_client.disconnect()
+            await ctx.send("음성 채널에서 나갔습니다.")
+        else:
+            await ctx.send("음성 채널에 연결되어 있지 않습니다.")
+    except Exception as e:
+        await ctx.send(f"음성 채널 퇴장 중 에러: {e}")
 
 
 @client.command()
@@ -96,91 +110,139 @@ async def play(ctx, url):
 
 @client.command()
 async def skip(ctx):
-    voice = discord.utils.get(client.voice_clients, guild=ctx.guild)
-    voice.stop()
-
-    if music_queue:  #If music exist in Queue면
-        print(music_queue.pop(0))   #Pop first Music title from music queue
-        source_2 =f"music/{music_queue[0]}"  #file directory setting
-        voice.play(discord.FFmpegPCMAudio(executable='/usr/bin/ffmpeg', source=source_2))
-        await ctx.send(f"Now Playing : {music_queue[0]}")
-
-    else:
-        await ctx.send("Queue is Empty.")  #notice when queue is empty
+    """Skip the current song"""
+    try:
+        voice = discord.utils.get(client.voice_clients, guild=ctx.guild)
+        if voice and voice.is_playing():
+            voice.stop()
+            
+            if music_queue:
+                skipped_song = music_queue.pop(0)
+                if music_queue:
+                    source_path = os.path.join(MUSIC_DIR, music_queue[0])
+                    if os.path.exists(source_path):
+                        voice.play(discord.FFmpegPCMAudio(executable='/usr/bin/ffmpeg', source=source_path))
+                        await ctx.send(f"재생 중: {music_queue[0]}")
+                    else:
+                        await ctx.send(f"파일을 찾을 수 없습니다: {source_path}")
+                else:
+                    await ctx.send("대기열이 비었습니다.")
+            else:
+                await ctx.send("대기열이 비었습니다.")
+        else:
+            await ctx.send("재생 중인 음악이 없습니다.")
+    except Exception as e:
+        await ctx.send(f"스킵 중 에러: {e}")
 
 @client.command()
 async def pause(ctx):
-    voice = discord.utils.get(client.voice_clients, guild=ctx.guild) #voice info
-
-    if voice.is_playing(): #pause when music is playing
-        voice.pause()
-
-    else:
-        await ctx.send("Music is not playing")
+    """Pause the current song"""
+    try:
+        voice = discord.utils.get(client.voice_clients, guild=ctx.guild)
+        if voice and voice.is_playing():
+            voice.pause()
+            await ctx.send("재생을 일시정지했습니다.")
+        else:
+            await ctx.send("재생 중인 음악이 없습니다.")
+    except Exception as e:
+        await ctx.send(f"일시정지 중 에러: {e}")
 
 
 @client.command()
 async def resume(ctx):
-    voice = discord.utils.get(client.voice_clients, guild=ctx.guild) #Voice status
-
-    if voice.is_paused(): #resume when music is paused
-        voice.resume()
-    else:
-        await ctx.send("Music is still playing")
+    """Resume the paused song"""
+    try:
+        voice = discord.utils.get(client.voice_clients, guild=ctx.guild)
+        if voice and voice.is_paused():
+            voice.resume()
+            await ctx.send("재생을 다시 시작했습니다.")
+        else:
+            await ctx.send("일시정지된 음악이 없습니다.")
+    except Exception as e:
+        await ctx.send(f"재생 재개 중 에러: {e}")
 
 @client.command()
 async def stop(ctx):
-    voice = discord.utils.get(client.voice_clients, guild=ctx.guild) #Voice status
-    global music_queue
-    music_queue= []
-    voice.stop()
-    await voice.disconnect()
+    """Stop playing and clear the queue"""
+    try:
+        voice = discord.utils.get(client.voice_clients, guild=ctx.guild)
+        if voice:
+            global music_queue
+            music_queue = []
+            voice.stop()
+            await voice.disconnect()
+            await ctx.send("재생을 중지하고 대기열을 초기화했습니다.")
+        else:
+            await ctx.send("음성 채널에 연결되어 있지 않습니다.")
+    except Exception as e:
+        await ctx.send(f"중지 중 에러: {e}")
 
 @client.command()
-async def remove(ctx,num):
-    voice = discord.utils.get(client.voice_clients, guild=ctx.guild)
-    voice.stop()
-
-    if voice.is_playing():
-        if not music_queue:  #check the Queue for music's exist
-            await ctx.send("Music is not in Queue")
-
+async def remove(ctx, num: int):
+    """Remove a song from the queue"""
+    try:
+        if not music_queue:
+            await ctx.send("대기열에 음악이 없습니다.")
+            return
+        
+        if 0 < num <= len(music_queue):
+            removed_song = music_queue.pop(num - 1)
+            await ctx.send(f"제거됨: {removed_song}")
         else:
-            del music_count[num]
-            await ctx.send(f"{num} music removed.")
-    else:
-        await ctx.send("There is no music.")
+            await ctx.send(f"유효하지 않은 번호입니다. (1-{len(music_queue)})")
+    except ValueError:
+        await ctx.send("숫자를 입력해주세요.")
+    except Exception as e:
+        await ctx.send(f"제거 중 에러: {e}")
 
 @client.command()
 async def fstart(ctx):
-    voice =discord.utils.get(client.voice_clients, guild=ctx.guild)
-    global source_1
-    print(music_queue[0])
-    if voice.is_playing():
-        await ctx.send("Music is already playing.")
-
-    else:
-        voice.play(discord.FFmpegPCMAudio(executable='/usr/bin/ffmpeg', source=music_queue[0]))
+    """Force start playing from queue"""
+    try:
+        voice = discord.utils.get(client.voice_clients, guild=ctx.guild)
+        if not voice:
+            await ctx.send("음성 채널에 연결되어 있지 않습니다.")
+            return
+        
+        if voice.is_playing():
+            await ctx.send("이미 음악이 재생 중입니다.")
+            return
+        
+        if not music_queue:
+            await ctx.send("대기열이 비어 있습니다.")
+            return
+        
+        source_path = os.path.join(MUSIC_DIR, music_queue[0])
+        if os.path.exists(source_path):
+            voice.play(discord.FFmpegPCMAudio(executable='/usr/bin/ffmpeg', source=source_path))
+            await ctx.send(f"재생 시작: {music_queue[0]}")
+        else:
+            await ctx.send(f"파일을 찾을 수 없습니다: {source_path}")
+    except Exception as e:
+        await ctx.send(f"재생 시작 중 에러: {e}")
 
 
 @client.command()
 async def queue(ctx):
-    if not music_queue:
-        await ctx.send("현재 재생 대기열이 비어 있습니다.")
-    else:
-        queue_list = "\n".join([f"{idx + 1}. {song}" for idx, song in enumerate(music_queue)])
-        await ctx.send(f"```현재 재생 대기열:\n{queue_list}```")
+    """Display the current music queue"""
+    try:
+        if not music_queue:
+            await ctx.send("현재 재생 대기열이 비어 있습니다.")
+        else:
+            queue_list = "\n".join([f"{idx + 1}. {song}" for idx, song in enumerate(music_queue)])
+            await ctx.send(f"```현재 재생 대기열:\n{queue_list}```")
+    except Exception as e:
+        await ctx.send(f"대기열 표시 중 에러: {e}")
 
 
 @client.command()
 async def image_load(ctx):
-    image_path = 'image/image.png'
-    print("code runned")
-    await ctx.send(file=discord.File(image_path))
-
-
-#가사, 차트 크롤링
-#-------------------------------------------------------------------
-#내 정보(!rank, !profile 등등)
-#!avatar (프로필 사진 확대 출력)
-#__init__ 파일을 통한 파일 분리 실행
+    """Load and send an image"""
+    try:
+        image_path = 'image/image.png'
+        if os.path.exists(image_path):
+            await ctx.send(file=discord.File(image_path))
+        else:
+            await ctx.send(f"이미지 파일을 찾을 수 없습니다: {image_path}")
+    except Exception as e:
+        await ctx.send(f"이미지 로드 중 에러: {e}")

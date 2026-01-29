@@ -35,18 +35,29 @@ eval_texts = [
     "User: What's a container image? AI: It's a portable, standalone package containing everything needed to run software."
 ]
 
-
-# 토크나이저와 모델 로드
-tokenizer = GPT2Tokenizer.from_pretrained('distilgpt2', cache_dir="/tmp/hf_cache")
-tokenizer.add_special_tokens({'pad_token': '[PAD]'})  # 특수 토큰 추가
-model = GPT2LMHeadModel.from_pretrained('distilgpt2', cache_dir="/tmp/huggingface")   #사전 학습된 모델 입력
-
-# 토큰 임베딩 크기 재조정
-model.resize_token_embeddings(len(tokenizer))
-
-optimizer = AdamW(model.parameters(), lr=5e-5)   #최적화
+# Lazy loading - 모델을 전역 변수로 선언하지 않고, 필요할 때만 로드
+tokenizer = None
+model = None
+optimizer = None
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+def load_model():
+    """Lazy load tokenizer and model"""
+    global tokenizer, model, optimizer
+    
+    if tokenizer is None:
+        print("[MGPT2_lib] 토크나이저 로드 중...")
+        tokenizer = GPT2Tokenizer.from_pretrained('distilgpt2', cache_dir="/app/hf_cache")
+        tokenizer.add_special_tokens({'pad_token': '[PAD]'})
+    
+    if model is None:
+        print("[MGPT2_lib] 모델 로드 중...")
+        model = GPT2LMHeadModel.from_pretrained('distilgpt2', cache_dir="/app/hf_cache")
+        model.resize_token_embeddings(len(tokenizer))
+        optimizer = AdamW(model.parameters(), lr=5e-5)
+        print("[MGPT2_lib] 모델 로드 완료")
 
 BASE_DIR = "/app/results"
 class MenuDataset(Dataset):

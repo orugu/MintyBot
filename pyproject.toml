@@ -8,7 +8,7 @@ dependencies = [
     "torch",
     "torchvision",
     "torchaudio",
-    "discord>=2.3.2",
+    "discord.py>=2.3.2",
     "asyncio>=4.0.0",
     "ffmpeg>=1.4",
     "gtts>=2.5.4",
@@ -27,4 +27,5 @@ dependencies = [
     "sqlalchemy>=2.0.45",
     "pymysql>=1.1.2",
     "asyncmy>=0.2.10",
+    
 ]

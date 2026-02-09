@@ -67,10 +67,58 @@ async def daily(ctx):
         await MintyCurrency_lib.UserCurrency.daily_check(ctx)
 
 @client.command()
-async def money(ctx):
-    """Check your current balance"""
-    if MintyBot.is_channel_enabled(ctx.channel.id):
+async def money(ctx, action: str = None, target = None, amount: int = None):
+    """Check your current balance or add/remove money (guild owner only)
+    Usage: 
+    - !money (check balance)
+    - !money add @user amount (guild owner only)
+    - !money remove @user amount (guild owner only)
+    """
+    if not MintyBot.is_channel_enabled(ctx.channel.id):
+        return
+    
+    # !money 명령어 (잔액 확인)
+    if action is None:
         await MintyCurrency_lib.UserCurrency.user_balance_check(ctx)
+    
+    # !money add @user amount 명령어 (서버장이 돈 지급)
+    elif action.lower() == "add":
+        if target is None or amount is None:
+            await ctx.send("[MintyCurrency] 사용법: !money add @user 금액")
+            return
+        
+        try:
+            # target이 mentions에 있는지 확인
+            if not ctx.message.mentions:
+                await ctx.send("[MintyCurrency] 사용법: !money add @user 금액")
+                return
+            
+            target_member = ctx.message.mentions[0]
+            await MintyCurrency_lib.UserCurrency.guild_owner_add_money(ctx, target_member, amount)
+        except Exception as e:
+            print(f"[MintyCurrency] Money add command error: {e}")
+            await ctx.send("[MintyCurrency] 명령어 실행 중 오류가 발생했습니다.")
+    
+    # !money remove @user amount 명령어 (서버장이 돈 차감)
+    elif action.lower() == "remove":
+        if target is None or amount is None:
+            await ctx.send("[MintyCurrency] 사용법: !money remove @user 금액")
+            return
+        
+        try:
+            # target이 mentions에 있는지 확인
+            if not ctx.message.mentions:
+                await ctx.send("[MintyCurrency] 사용법: !money remove @user 금액")
+                return
+            
+            target_member = ctx.message.mentions[0]
+            await MintyCurrency_lib.UserCurrency.guild_owner_remove_money(ctx, target_member, amount)
+        except Exception as e:
+            print(f"[MintyCurrency] Money remove command error: {e}")
+            await ctx.send("[MintyCurrency] 명령어 실행 중 오류가 발생했습니다.")
+    
+    else:
+        await ctx.send("[MintyCurrency] 올바른 명령어가 아닙니다. !money, !money add @user 금액 또는 !money remove @user 금액을 사용해주세요.")
 
 
 @client.command()
@@ -81,14 +129,14 @@ async def transfer(ctx, name: str, amount: int):
 
 
 @client.command()
-async def work(ctx):
+async def give(ctx):
     """Work to earn random currency"""
     if MintyBot.is_channel_enabled(ctx.channel.id):
         await MintyCurrency_lib.UserCurrency.user_work(ctx)
 
 
 @client.command()
-async def crime(ctx):
+async def take(ctx):
     """Commit crime to earn high-risk currency"""
     if MintyBot.is_channel_enabled(ctx.channel.id):
         await MintyCurrency_lib.UserCurrency.user_crime(ctx)

@@ -1,10 +1,10 @@
 services:
   discord-bot-test:
-    image: mintybot_v0.1.0_rc2
+    image: mintybot_v0.1.0_rc3
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: mintybot_v0.1.0_rc2
+    container_name: mintybot_v0.1.0_rc3
     restart: unless-stopped
     working_dir: /app
     environment:

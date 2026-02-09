@@ -414,6 +414,109 @@ class UserCurrency:
             print(f"[MintyCurrency] Leaderboard Failed : {ctx.author.id}, Error: {e}")
             await ctx.send("[MintyCurrency] 랭킹 조회 중 오류가 발생했습니다. 관리자에게 문의해주세요.")
 
+    @staticmethod
+    async def guild_owner_add_money(ctx, target_member, amount: int):
+        """서버장 전용 - 특정 유저에게 돈 지급
+        args: ctx(discord.Context), target_member(discord.Member), amount(int)
+        returns: None
+        """
+        # 서버장 권한 확인
+        if not MintyBot.is_guild_owner(ctx):
+            await ctx.send("[MintyCurrency] 이 명령어는 서버장만 사용할 수 있습니다.")
+            print(f"[MintyCurrency] Guild owner permission denied for {ctx.author.id}")
+            return
+        
+        if amount <= 0:
+            await ctx.send("[MintyCurrency] 지급 금액은 0보다 커야 합니다.")
+            return
+        
+        print(f"[MintyCurrency] Guild Owner Add Money Started: {ctx.author.id} → {target_member.id}, Amount: {amount}")
+        
+        async with AsyncSessionLocal() as db:
+            try:
+                # 대상 사용자 찾기
+                stmt = select(ServerInfo).where(ServerInfo.user_id == target_member.id)
+                result = await db.execute(stmt)
+                target_user = result.scalars().first()
+                
+                if target_user is None:
+                    await ctx.send(f"[MintyCurrency] {target_member.name}님이 회원가입되어 있지 않습니다.")
+                    return
+                
+                # 돈 지급
+                try:
+                    current_balance = int(target_user.user_balance) if target_user.user_balance else 0
+                    target_user.user_balance = current_balance + amount
+                    await db.commit()
+                    
+                    await ctx.send(f"[MintyCurrency] {target_member.name}님에게 {amount:,}Minty를 지급했습니다.\n(현재 잔액: {current_balance + amount:,}Minty)")
+                    print(f"[MintyCurrency] Guild Owner Add Money Success: {target_member.id}, Amount: {amount}, New Balance: {current_balance + amount}")
+                    
+                except Exception as e:
+                    await db.rollback()
+                    print(f"[MintyCurrency] Guild Owner Add Money Update Failed: {e}")
+                    await ctx.send("[MintyCurrency] 돈 지급 중 오류가 발생했습니다. 관리자에게 문의해주세요.")
+                    return
+                    
+            except Exception as e:
+                print(f"[MintyCurrency] Guild Owner Add Money Failed: {ctx.author.id}, Error: {e}")
+                await ctx.send("[MintyCurrency] 돈 지급 중 오류가 발생했습니다. 관리자에게 문의해주세요.")
+                return
+
+    @staticmethod
+    async def guild_owner_remove_money(ctx, target_member, amount: int):
+        """서버장 전용 - 특정 유저에게서 돈 차감
+        args: ctx(discord.Context), target_member(discord.Member), amount(int)
+        returns: None
+        """
+        # 서버장 권한 확인
+        if not MintyBot.is_guild_owner(ctx):
+            await ctx.send("[MintyCurrency] 이 명령어는 서버장만 사용할 수 있습니다.")
+            print(f"[MintyCurrency] Guild owner permission denied for {ctx.author.id}")
+            return
+        
+        if amount <= 0:
+            await ctx.send("[MintyCurrency] 차감 금액은 0보다 커야 합니다.")
+            return
+        
+        print(f"[MintyCurrency] Guild Owner Remove Money Started: {ctx.author.id} → {target_member.id}, Amount: {amount}")
+        
+        async with AsyncSessionLocal() as db:
+            try:
+                # 대상 사용자 찾기
+                stmt = select(ServerInfo).where(ServerInfo.user_id == target_member.id)
+                result = await db.execute(stmt)
+                target_user = result.scalars().first()
+                
+                if target_user is None:
+                    await ctx.send(f"[MintyCurrency] {target_member.name}님이 회원가입되어 있지 않습니다.")
+                    return
+                
+                # 돈 차감
+                try:
+                    current_balance = int(target_user.user_balance) if target_user.user_balance else 0
+                    
+                    if current_balance < amount:
+                        await ctx.send(f"[MintyCurrency] {target_member.name}님의 잔액({current_balance:,}Minty)이 차감 금액({amount:,}Minty)보다 부족합니다.")
+                        return
+                    
+                    target_user.user_balance = current_balance - amount
+                    await db.commit()
+                    
+                    await ctx.send(f"[MintyCurrency] {target_member.name}님에게서 {amount:,}Minty를 차감했습니다.\n(현재 잔액: {current_balance - amount:,}Minty)")
+                    print(f"[MintyCurrency] Guild Owner Remove Money Success: {target_member.id}, Amount: {amount}, New Balance: {current_balance - amount}")
+                    
+                except Exception as e:
+                    await db.rollback()
+                    print(f"[MintyCurrency] Guild Owner Remove Money Update Failed: {e}")
+                    await ctx.send("[MintyCurrency] 돈 차감 중 오류가 발생했습니다. 관리자에게 문의해주세요.")
+                    return
+                    
+            except Exception as e:
+                print(f"[MintyCurrency] Guild Owner Remove Money Failed: {ctx.author.id}, Error: {e}")
+                await ctx.send("[MintyCurrency] 돈 차감 중 오류가 발생했습니다. 관리자에게 문의해주세요.")
+                return
+
     async def Currency_process(message):
         """화폐 관련 명령어 처리
         args: message(discord.Message)

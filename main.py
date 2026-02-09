@@ -1,4 +1,4 @@
-"""MintyBot v0.1.0_rc2 - Main Entry Point"""
+"""MintyBot v0.1.0_rc3 - Main Entry Point"""
 
 import os
 import sys
@@ -8,8 +8,9 @@ import atexit
 import discord
 from dotenv import load_dotenv
 
+
 from config import minty_env
-from src import MintyBot, channel_init, etcfunction, MintyCurrency, MintyMusic, MintyCurrency_shop
+from src import MintyBot, channel_init, etcfunction, MintyCurrency, MintyMusic, MintyCurrency_shop, MintyGame
 from mintyrank import rank, rankprocess
 
 # Initialize environment
@@ -24,6 +25,13 @@ async def on_ready():
     """Bot startup event handler"""
     try:
         print(f"봇이 로그인되었습니다: {client.user.name}")
+        
+        # Sync slash commands with Discord
+        try:
+            synced = await client.tree.sync()
+            print(f"[MintyBot] {len(synced)}개의 슬래시 커맨드 동기화됨")
+        except Exception as e:
+            print(f"[MintyBot] 슬래시 커맨드 동기화 실패: {e}")
         
         # Database connections
         MintyBot.get_db()

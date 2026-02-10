@@ -1,61 +1,88 @@
-import yt_dlp, os
+import yt_dlp
+import os
 import discord
 from src import MintyBot
-#music mp3 defines
+from src import settings
+
+# music mp3 defines
 client = MintyBot.client
 
 music_queue = []  # 재생 대기열을 관리할 리스트
-title_list =[] #제목 리스트
+title_list = []  # 제목 리스트
 
 music_count = 1
 repeat_Flag = 0
 
-def sanitize_file_name(file_name):
-    # 슬래시를 언더스코어로 대체하고, 특수 문자는 제거
-    file_name = file_name.replace("/", "_")
-    return file_name
 
-def search_files(directory, filename):
+def sanitize_file_name(file_name: str) -> str:
+    # Replace path separators and strip problematic characters
+    sanitized = file_name.replace('/', '_').replace('\n', ' ').replace('\r', '')
+    # collapse repeated spaces and limit length
+    sanitized = ' '.join(sanitized.split())
+    if len(sanitized) > 128:
+        sanitized = sanitized[:128]
+    return sanitized
+
+
+def search_files(directory: str, filename: str) -> bool:
+    # Return True if filename exists anywhere under directory
     for root, dirs, files in os.walk(directory):
         if filename in files:
-            print(f"파일 발견: {os.path.join(root, filename)}")
+            settings.logger.debug("파일 발견: %s", os.path.join(root, filename))
             return True
-        else:
-            return False
-        
-async def get_youtube_title(url):
+    return False
+
+
+async def get_youtube_title(url: str) -> str:
     ydl_opts = {
-        'quiet': True,  # 출력이 최소화되도록 설정
-        'extract_flat': True,  # 실제 비디오를 다운로드하지 않고 메타데이터만 가져옵니다
+        'quiet': True,
+        'extract_flat': True,
     }
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         try:
-            info_dict = ydl.extract_info(url, download=False)  # 비디오 다운로드 없이 정보만 추출
-            video_title = info_dict.get('title', '제목을 가져올 수 없습니다.')
+            info_dict = ydl.extract_info(url, download=False)
+            video_title = info_dict.get('title', 'No title')
             return video_title
-        except Exception as e:
-            return f"오류 발생: {e}"
+        except Exception:
+            settings.logger.exception('Failed to extract title for %s', url)
+            return 'No title'
 
 
-def nstart(ctx):    
-    voice =discord.utils.get(client.voice_clients, guild=ctx.guild)
-    
-    if voice.is_playing():
-        ctx.send("이미 재생중입니다.")
-    
-    else:
+def nstart(voice_client: discord.VoiceClient):
+    try:
+        if not voice_client:
+            return
+
+        if voice_client.is_playing():
+            return
+
         if music_queue:
-            voice.play(discord.FFmpegPCMAudio(executable='/usr/bin/ffmpeg', source="music/"+music_queue[0]),after = lambda f: nstart(voice))
-            music_queue.pop(0)
+            ffmpeg_exe = os.getenv('FFMPEG_PATH') or '/usr/bin/ffmpeg'
+            source = os.path.join('music', music_queue[0])
+            try:
+                voice_client.play(discord.FFmpegPCMAudio(source=source, executable=ffmpeg_exe), after=lambda e: nstart(voice_client))
+            except Exception:
+                settings.logger.exception('Failed to play next track %s', source)
+            finally:
+                # remove the track we attempted to play
+                try:
+                    music_queue.pop(0)
+                except Exception:
+                    pass
         else:
-            voice.stop()
+            try:
+                voice_client.stop()
+            except Exception:
+                pass
+    except Exception:
+        settings.logger.exception('Error in nstart')
 
 
 async def on_voice_state_update(member, before, after):
-    # 음성 채널에 접속하거나 음성 채널에 변경 사항이 있을 때 호출됩니다.
-
-    # 노래가 끝났을 때 실행되는 함수x
-    print("노래가 끝났습니다.")
-    # 추가 작업을 여기에 정의할 수 있습니다.
-    await member.send("노래가 끝났습니다!")
+    # Called when a member's voice state changes
+    settings.logger.debug('voice state updated: %s', member)
+    try:
+        await member.send("노래가 끝났습니다!")
+    except Exception:
+        settings.logger.exception('Failed to send voice state DM')

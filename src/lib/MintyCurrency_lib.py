@@ -278,20 +278,20 @@ class UserCurrency:
                                 user.user_balance = max(0, current_balance - fine_amount)
                                 user.last_crime = datetime.now()
                                 await db.commit()
-                                await ctx.send(f"[MintyCurrency] {ctx.author.name}님이 강탈에 실패하여 {fine_amount}원의 벌금을 냈습니다.")
+                                await ctx.send(f"[MintyCurrency] {ctx.author.name}님이 강탈에 실패하여 {fine_amount}Minty의 벌금을 냈습니다.")
                                 return
                             else:
                                 earned_amount = random.randint(100, 500)
                                 user.user_balance = current_balance + earned_amount
                                 user.last_crime = datetime.now()
                                 await db.commit()
-                                await ctx.send(f"[MintyCurrency] {ctx.author.name}님이 강탈해 {earned_amount}원을 벌었습니다.")
+                                await ctx.send(f"[MintyCurrency] {ctx.author.name}님이 강탈해 {earned_amount}Minty를 벌었습니다.")
                     else:
                         earned_amount = random.randint(1000, 5000)
                         user.user_balance = current_balance + earned_amount
                         user.last_crime = datetime.now()
                         await db.commit()
-                        await ctx.send(f"[MintyCurrency] {ctx.author.name}님이 처음으로 강탈해 {earned_amount}원을 벌었습니다!")
+                        await ctx.send(f"[MintyCurrency] {ctx.author.name}님이 처음으로 강탈해 {earned_amount}Minty를 벌었습니다!")
 
                 except Exception as e:
                     await db.rollback()
@@ -368,7 +368,7 @@ class UserCurrency:
                         user.user_balance = current_balance - transfer_amount
                         recipient_user.user_balance = recipient_balance + transfer_amount
                         await db.commit()
-                        await ctx.send(f"[MintyCurrency] {ctx.author.name}님이 {recipient.name}님에게 {transfer_amount}원을 송금했습니다.")
+                        await ctx.send(f"[MintyCurrency] {ctx.author.name}님이 {recipient.name}님에게 {transfer_amount}Minty를 송금했습니다.")
 
                     except Exception as e:
                         await db.rollback()

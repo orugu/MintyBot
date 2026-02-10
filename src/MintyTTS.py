@@ -1,3 +1,4 @@
+import os
 import MintyBot
 from src.lib import MintyTTS_lib    
 from gtts import gTTS
@@ -48,7 +49,8 @@ async def tts(message):
                 return
         # TTS 파일 재생
         try:
-            vc.play(discord.FFmpegPCMAudio(executable='/usr/bin/ffmpeg',source="tts/tts.mp3"), after=lambda e: print("Done playing!"))
+            ffmpeg_exe = os.getenv('FFMPEG_PATH', '/usr/bin/ffmpeg')
+            vc.play(discord.FFmpegPCMAudio(executable=ffmpeg_exe, source="tts/tts.mp3"), after=lambda e: print("Done playing!"))
             while vc.is_playing():
                 await asyncio.sleep(1)  # 재생이 끝날 때까지 대기
         except Exception as e:

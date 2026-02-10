@@ -1,6 +1,7 @@
 from transformers import GPT2LMHeadModel
 from transformers import GPT2Tokenizer
 import discord, asyncio
+from src import settings
 from transformers import pipeline
 import os
 from gtts import gTTS
@@ -39,10 +40,18 @@ class DiscordGPT2Bot:
         if tts_flag:
             text = text.replace("-voice", "").strip()
 
-        # 텍스트 생성
-        pipe = pipeline("text-generation", model=model, tokenizer=tokenizer, device=0)
-        
-        generated_text = pipe(text, max_length=60, truncation=True)[0]['generated_text']
+        # 텍스트 생성 (무거운 연산은 스레드로 오프로드)
+        def _run_generation(prompt):
+            pipe = pipeline("text-generation", model=model, tokenizer=tokenizer, device=0)
+            return pipe(prompt, max_length=60, truncation=True)[0]["generated_text"]
+
+        try:
+            generated_text = await asyncio.to_thread(_run_generation, text)
+        except Exception as e:
+            settings.logger.exception("문장 생성 중 오류")
+            await message.channel.send(f"문장 생성 중 오류가 발생했습니다: {e}")
+            return
+
         await message.channel.send(generated_text)
 
         # TTS 처리
@@ -73,7 +82,8 @@ class DiscordGPT2Bot:
             vc = await voice_channel.connect()
 
         try:
-            vc.play(discord.FFmpegPCMAudio(executable='C:/ffmpeg/bin/ffmpeg.exe', source=DiscordGPT2Bot.tts_file))
+            ffmpeg_exe = os.getenv('FFMPEG_PATH', '/usr/bin/ffmpeg')
+            vc.play(discord.FFmpegPCMAudio(executable=ffmpeg_exe, source=DiscordGPT2Bot.tts_file))
             while vc.is_playing():
                 await asyncio.sleep(1)
         except Exception as e:

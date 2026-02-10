@@ -27,11 +27,11 @@ def get_db() -> mariadb.Connection:
         print("[MintyRank] MintyRank DB Connection Started")
     try:
         conn = mariadb.connect(
-            host= os.getenv("MINTYRANK_HOST", "localhost"),
-            user= os.getenv("MINTYRANK_USER", "username"),
-            password= os.getenv("MINTYRANK_PASSWORD", "password"),
-            database= os.getenv("MINTYRANK_DATABASE", "mintyrank"),
-            port= int(os.getenv("MINTYRANK_PORT", "53305"))
+            host= os.getenv("MINTYRANK_HOST"),
+            user= os.getenv("MINTYRANK_USER"),
+            password= os.getenv("MINTYRANK_PASSWORD"),
+            database= os.getenv("MINTYRANK_DATABASE"),
+            port= int(os.getenv("MINTYRANK_PORT"))
         )
         if MintyRank_message_toggle:
             print("[MintyRank] MintyRank DB Connection Completed")

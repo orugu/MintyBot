@@ -1,10 +1,12 @@
 [project]
-name = "testbot-v3"
+name = "mintybot-v0-1-0"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
+    "pytube>=15.0.0",
+    "moviepy>=1.0.3",
     "torch",
     "torchvision",
     "torchaudio",
@@ -27,5 +29,5 @@ dependencies = [
     "sqlalchemy>=2.0.45",
     "pymysql>=1.1.2",
     "asyncmy>=0.2.10",
-    
+   
 ]

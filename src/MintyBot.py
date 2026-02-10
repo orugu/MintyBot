@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from gtts import gTTS
 
 from src.MintyHelp import HelpCommands
+from src import settings
 
 load_dotenv()
 
@@ -33,7 +34,7 @@ def get_db():
     global _MintyBot_conn
 
     if _MintyBot_conn is None:
-        print("[MintyBot] Main DB Connection started")
+        settings.logger.info("[MintyBot] Main DB Connection started")
         try:
             _MintyBot_conn = mariadb.connect(
                 host=os.getenv("MINTYBOT_DB_HOST", "localhost"),
@@ -43,9 +44,9 @@ def get_db():
                 port=int(os.getenv("MINTYBOT_DB_PORT", 53305)),
                 autocommit=False
             )
-            print("[MintyBot] Main DB Connection Completed")
+            settings.logger.info("[MintyBot] Main DB Connection Completed")
         except mariadb.Error as e:
-            print(f"[MintyBot] DB Connection Error: {e}")
+            settings.logger.exception("[MintyBot] DB Connection Error")
             raise
 
     return _MintyBot_conn
@@ -151,8 +152,9 @@ async def tts(ctx, *, text: str):
         if vc.is_playing():
             vc.stop()
         
+        ffmpeg_exe = os.getenv('FFMPEG_PATH', '/usr/bin/ffmpeg')
         vc.play(
-            discord.FFmpegPCMAudio(executable='/usr/bin/ffmpeg', source=tts_file),
+            discord.FFmpegPCMAudio(executable=ffmpeg_exe, source=tts_file),
             after=lambda e: print(f"[TTS] Done playing. Error: {e}" if e else "[TTS] Done playing")
         )
         

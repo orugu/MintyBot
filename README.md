@@ -15,12 +15,20 @@ Discord 봇 프로젝트 - 음악 재생, 화폐 시스템, GPT-2 기반 텍스�
 `.env` 파일에 다음 내용을 추가하세요:
 
 ```bash
-# Discord Bot Token
-DISCORD_TOKEN=your_discord_token_here
-COMMAND_PREFIX=!
+# MintyBot .env example
+# 필수: Discord 봇 토큰
+DISCORD_TOKEN=
+# 테스트 봇 토큰(선택): BOT_ENV=test/dev일 때 우선 사용
+DISCORD_TOKEN_TEST=
 
-# MGPT2 설정
-MGPT2_Enable=false  # true로 설정하면 MGPT2 활성화
+# 실행 모드: prod | test | dev | staging
+BOT_ENV=prod
+
+# 옵션: 기본값으로 false (모델 로드 토글)
+MGPT2_Enable=false
+
+# 봇 명령어 접두사
+COMMAND_PREFIX=!
 
 # MintyBot DB 설정
 MINTYBOT_DB_HOST=localhost
@@ -95,7 +103,14 @@ uv sync
 ---
 
 ## 패치노트
-
+### v0.1.1 (2026-03-11)
+- DB 안정화: MintyRank 메시지 처리 시 DB 연결/트랜잭션 경로 정리로 연결 runaway 완화
+- DB 연결 복구: 메인 DB 연결에 ping/reconnect 로직 추가 및 종료 시 커넥션/엔진 정리 강화
+- 토큰 로딩 개선: `BOT_ENV` 기반 토큰 선택(`DISCORD_TOKEN_TEST` 우선) 로직 추가
+- Docker 설정 정리: 테스트 환경에서 토큰 주입 경고가 발생하지 않도록 compose 환경 변수 구성 개선
+- 화폐 시스템 버그 수정: `!daily` 같은 날 중복 지급/카운트 누적 문제 수정
+- 버전 표기 통일: 프로젝트 버전을 `0.1.1`로 통일
+  
 ### v0.1.0_rc2 (2026-01-29)
 - 전체 코드 리팩토링 및 정리
 - 에러 처리 개선

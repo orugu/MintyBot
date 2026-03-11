@@ -11,17 +11,10 @@ async def rank_process(message):
             return
     
     try:
-        # DB에서 유저 가져오기 (없으면 생성)
-        user = rank.RankDB.get_user(message.author)
-
-        # 경험치 추가
-        user.add_experience(message.content)
-        user.exp_check(message)
+        # 메시지당 DB 연결 1회로 처리
+        user = rank.RankDB.add_experience_and_save(message.author, message.content)
         # 레벨업 메시지 전송
         await user.level_up_message(message)        
-
-        # DB 저장
-        rank.RankDB.save_user(user)
 
         # 결과 출력 (test)
         print(f"{message.content}, {len(str(message.content))}, {user.nickname}")

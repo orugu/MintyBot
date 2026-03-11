@@ -1,23 +1,25 @@
 services:
   discord-bot-test:
-    image: mintybot_v0.0.3_rc1
+    image: mintybot_v0.1.1
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: mintybot_v0.0.3_rc1
+    container_name: mintybot_v0.1.1
     restart: unless-stopped
     working_dir: /app
+    env_file: .env
     environment:
       - PYTHONUNBUFFERED=1
+      - BOT_ENV=test
       - TZ=Asia/Seoul
-      - DISCORD_TOKEN=${DISCORD_TOKEN}
       - TMPDIR=/app/tmp
       - TEMP=/app/tmp
       - TMP=/app/tmp
       - HF_HOME=/app/hf_cache
+      - FFMPEG_PATH=${FFMPEG_PATH}
     volumes:
       - .:/app/src
-    command: [".venv/bin/python", "src/main.py"]
+    command: ["python", "src/main.py"]
     #command: ["tail", "-f", "/dev/null"]
 
     # ✅ 최신 compose GPU 설정 방식

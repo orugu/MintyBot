@@ -57,7 +57,7 @@ async def shop_view(ctx):
         print(f"[MintyCurrency Shop] Error displaying shop items: {e}")
         await ctx.send("[MintyCurrency Shop] An error occurred while displaying the shop items.")
 
-async def shop_add_item(ctx, _item_name: str, _item_price: int, _item_description: str):
+async def shop_add_item(ctx, _item_name: str, _item_price: int, _item_description: str): #서버장 전용 명령어
     """Adds an item to the shop.
     :param ctx: The context of the command.
     :param item_name: The name of the item to add.
@@ -68,8 +68,8 @@ async def shop_add_item(ctx, _item_name: str, _item_price: int, _item_descriptio
     :rtype: None
     """
 
-    if MintyBot.is_admin_permisson(ctx)==True:
-        print("[MintyCurrency Shop] Admin permission confirmed.")
+    if MintyBot.is_guild_owner(ctx)==True:
+        print("[MintyCurrency Shop] Guild owner permission confirmed.")
         print(f"[MintyCurrency Shop] Adding Item to Shop in channel: {ctx.channel.name}")
         try:
             print(f"[MintyCurrency Shop] Attempting to add item: {_item_name}, Price: {_item_price}, Description: {_item_description}" )
@@ -97,7 +97,7 @@ async def shop_add_item(ctx, _item_name: str, _item_price: int, _item_descriptio
         await ctx.send("[MintyCurrency] You do not have permission to add items to the shop.")
         print("[MintyCurrency Shop] Admin permission denied.")
 
-async def shop_remove_item(ctx, _item_name: str):
+async def shop_remove_item(ctx, _item_name: str):       #서버장 전용 명령어
     """Removes an item from the shop.
     :param ctx: The context of the command.
     :param item_name: The name of the item to remove.
@@ -106,8 +106,8 @@ async def shop_remove_item(ctx, _item_name: str):
     :rtype: None
     """
 
-    if MintyBot.is_admin_permisson(ctx)==True:
-        print("[MintyCurrency Shop] Admin permission confirmed.")
+    if MintyBot.is_guild_owner(ctx)==True:
+        print("[MintyCurrency Shop] Guild owner permission confirmed.")
         print(f"[MintyCurrency Shop] Removing Item from Shop in channel: {ctx.channel.name}")
         print(f"[MintyCurrency Shop] Attempting to remove item: {_item_name}")
         async with AsyncSessionLocal() as session:
@@ -131,7 +131,7 @@ async def shop_remove_item(ctx, _item_name: str):
     else:
         await ctx.send("[MintyCurrency] You do not have permission to remove items from the shop.")
 
-async def shop_initialize(ctx):
+async def shop_initialize(ctx):     #서버장 전용 명령어
     """Displays the shop items available for purchase.
     :param ctx: The context of the command.
     
@@ -139,8 +139,8 @@ async def shop_initialize(ctx):
     :rtype: None
     """
 
-    if MintyBot.is_admin_permisson(ctx)==True:
-        print("[MintyCurrency Shop] Admin permission confirmed.")
+    if MintyBot.is_guild_owner(ctx)==True:
+        print("[MintyCurrency Shop] Guild owner permission confirmed.")
         print(f"[MintyCurrency Shop] Shop Initialization Started in channel: {ctx.channel.name}")
         async with AsyncSessionLocal() as session:
             result = await session.execute(
@@ -187,7 +187,7 @@ async def search_item(ctx):
         await ctx.send(f"[MintyCurrency Shop] Item '{item_name}' not found in the shop.")
         print(f"[MintyCurrency Shop] Item '{item_name}' not found in the shop.")
 
-async def set_item(ctx, fix_type: str, old_value: str, new_value: str):
+async def set_item(ctx, fix_type: str, old_value: str, new_value: str): #서버장 전용 명령어
     """Sets the name of an item in the shop.
     :param ctx: The context of the command.
     :param item_id: The ID of the item to update.
@@ -197,7 +197,7 @@ async def set_item(ctx, fix_type: str, old_value: str, new_value: str):
     :rtype: None
     """
 
-    if MintyBot.is_admin_permisson(ctx)==True:
+    if MintyBot.is_guild_owner(ctx)==True:
         if check_value_type(old_value) == "int":
             old_value = int(old_value)
         elif check_value_type(old_value) == "str":
@@ -218,7 +218,7 @@ async def set_item(ctx, fix_type: str, old_value: str, new_value: str):
         print("[MintyCurrency Shop] Admin permission denied."   )
 
 
-async def set_item_price(ctx, old_value, new_value: int):
+async def set_item_price(ctx, old_value, new_value: int):       #서버장 전용 명령어
     """Sets the price of an item in the shop.
     :param ctx: The context of the command.
     :param item_id: The ID of the item to update.
@@ -228,8 +228,8 @@ async def set_item_price(ctx, old_value, new_value: int):
     :rtype: None
     """
 
-    if MintyBot.is_admin_permisson(ctx)==True:
-        print("[MintyCurrency Shop] Admin permission confirmed.")
+    if MintyBot.is_guild_owner(ctx)==True:
+        print("[MintyCurrency Shop] Guild owner permission confirmed.")
         print(f"[MintyCurrency Shop] Setting Item Price in channel: {ctx.channel.name}") 
         async with AsyncSessionLocal() as session:
             try:
@@ -266,10 +266,10 @@ async def set_item_price(ctx, old_value, new_value: int):
     
     else:
         await ctx.send("[MintyCurrency] You do not have permission to set item prices.")
-        print("[MintyCurrency Shop] Admin permission denied."   )
+        print("[MintyCurrency Shop] Guild owner permission denied."   )
 
 
-async def set_item_name(ctx, item_name_or_id: str | int):
+async def set_item_name(ctx, item_name_or_id: str | int):       #서버장 전용 명령어
     """Adds an item to the shop.
     :param ctx: The context of the command.
     :param item_name_or_id: The name or ID of the item to update.
@@ -278,8 +278,8 @@ async def set_item_name(ctx, item_name_or_id: str | int):
     :rtype: None
     """
 
-    if MintyBot.is_admin_permisson(ctx)==True:
-        print("[MintyCurrency Shop] Admin permission confirmed.")
+    if MintyBot.is_guild_owner(ctx)==True:
+        print("[MintyCurrency Shop] Guild owner permission confirmed.")
         print(f"[MintyCurrency Shop] Setting Item Name in channel: {ctx.channel.name}")
         #item_name_or_id = item_name_or_id if isinstance(item_name_or_id, str) else None
         #todo: check if item_name_or_id is str or int, then search accordingly
@@ -329,9 +329,9 @@ async def set_item_name(ctx, item_name_or_id: str | int):
                 await ctx.send("[MintyCurrency Shop] An error occurred while setting the item name.")
     else:
         await ctx.send("[MintyCurrency] You do not have permission to set item names.")
-        print("[MintyCurrency Shop] Admin permission denied."   )
+        print("[MintyCurrency Shop] Guild owner permission denied."   )
 
-async def set_item_description(ctx, item_name_or_id: str | int):
+async def set_item_description(ctx, item_name_or_id: str | int):        #서버장 전용 명령어
     """Sets the description of an item in the shop.
     :param ctx: The context of the command.
     :param item_id: The ID of the item to update.
@@ -341,8 +341,8 @@ async def set_item_description(ctx, item_name_or_id: str | int):
     :rtype: None
     """
 
-    if MintyBot.is_admin_permisson(ctx)==True:
-        print("[MintyCurrency Shop] Admin permission confirmed.")
+    if MintyBot.is_guild_owner(ctx)==True:
+        print("[MintyCurrency Shop] Guild owner permission confirmed.")
         print(f"[MintyCurrency Shop] Setting Item Description in channel: {ctx.channel.name}")
         async with AsyncSessionLocal() as session:
             if type(item_name_or_id) == str:
@@ -379,6 +379,6 @@ async def set_item_description(ctx, item_name_or_id: str | int):
                 return    
     else:
         await ctx.send("[MintyCurrency] You do not have permission to set item descriptions.")
-        print("[MintyCurrency Shop] Admin permission denied."   )
+        print("[MintyCurrency Shop] Guild owner permission denied."   )
 
 

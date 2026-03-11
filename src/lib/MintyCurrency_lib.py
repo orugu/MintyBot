@@ -16,6 +16,23 @@ client = MintyBot.client
 
 class UserCurrency:
 
+    @staticmethod
+    def _normalize_to_date(value):
+        """Normalize DB date/datetime/string values into date for stable comparisons."""
+        if value is None:
+            return None
+        if isinstance(value, datetime):
+            return value.date()
+        if isinstance(value, date):
+            return value
+        if isinstance(value, str):
+            # Accept values like YYYY-MM-DD or YYYY-MM-DD HH:MM:SS
+            try:
+                return datetime.fromisoformat(value.replace(" ", "T")).date()
+            except Exception:
+                return None
+        return None
+
     def __init__(self, user_id, balance=0, daily_streak=0, last_daily=None):
         self.id = user_id
         self.balance = balance
@@ -98,17 +115,23 @@ class UserCurrency:
             else:
                 print(f"[MintyCurrency] User found for Daily Check: {ctx.author.id}, {ctx.author.name}")
                 today = date.today()
-                
-                last_login=select(ServerInfo.last_login).where(ServerInfo.user_id == ctx.author.id)
-                result = await db.execute(last_login)
-                last_login_date = result.scalars().first()
+                last_login_date = UserCurrency._normalize_to_date(user.last_login)
                 print(f"[MintyCurrency] Last login date: {last_login_date}, Today: {today}")
+
+                # Prevent duplicate daily reward in the same calendar day.
+                if last_login_date == today:
+                    await ctx.send("이미 오늘 출석체크를 하셨습니다.")
+                    return
 
                 if last_login_date != today:
                     try:
                         # 타입 안전성 보장
                         current_balance = int(user.user_balance) if user.user_balance else 0
                         current_streak = int(user.user_daily_streak) if user.user_daily_streak else 0
+
+                        # Reset streak when day gap is more than 1 day.
+                        if last_login_date is not None and (today - last_login_date).days > 1:
+                            current_streak = 0
                         
                         user.last_login = today
                         user.user_daily_streak = current_streak + 1
@@ -127,10 +150,6 @@ class UserCurrency:
                         print(f"[MintyCurrency] Daily Check Update Failed : {ctx.author.id}, Error: {e}")
                         await ctx.send("[MintyCurrency] 출석체크 중 오류가 발생했습니다. 관리자에게 문의해주세요.")
                         return
-
-                else:
-                    await ctx.send("이미 오늘 출석체크를 하셨습니다.")
-                    return
 
             
 

@@ -25,6 +25,18 @@ voiceclient = discord.utils.get(client.voice_clients, guild=client.guilds)
 _MintyBot_conn = None
 
 
+def _connect_main_db():
+    """Create a fresh main DB connection."""
+    return mariadb.connect(
+        host=os.getenv("MINTYBOT_DB_HOST", "localhost"),
+        user=os.getenv("MINTYBOT_DB_USER", "username"),
+        password=os.getenv("MINTYBOT_DB_PASSWORD", "password"),
+        database=os.getenv("MINTYBOT_DB_DATABASE", "mintybot"),
+        port=int(os.getenv("MINTYBOT_DB_PORT", 53305)),
+        autocommit=False
+    )
+
+
 def get_db():
     """Get or create MariaDB connection
     
@@ -36,20 +48,37 @@ def get_db():
     if _MintyBot_conn is None:
         settings.logger.info("[MintyBot] Main DB Connection started")
         try:
-            _MintyBot_conn = mariadb.connect(
-                host=os.getenv("MINTYBOT_DB_HOST", "localhost"),
-                user=os.getenv("MINTYBOT_DB_USER", "username"),
-                password=os.getenv("MINTYBOT_DB_PASSWORD", "password"),
-                database=os.getenv("MINTYBOT_DB_DATABASE", "mintybot"),
-                port=int(os.getenv("MINTYBOT_DB_PORT", 53305)),
-                autocommit=False
-            )
+            _MintyBot_conn = _connect_main_db()
             settings.logger.info("[MintyBot] Main DB Connection Completed")
-        except mariadb.Error as e:
+        except mariadb.Error:
             settings.logger.exception("[MintyBot] DB Connection Error")
             raise
+    else:
+        # Reconnect transparently when DB closed idle/stale connections.
+        try:
+            _MintyBot_conn.ping()
+        except mariadb.Error:
+            settings.logger.warning("[MintyBot] Main DB ping failed, reconnecting")
+            try:
+                _MintyBot_conn = _connect_main_db()
+            except mariadb.Error:
+                settings.logger.exception("[MintyBot] Main DB Reconnection Error")
+                raise
 
     return _MintyBot_conn
+
+
+def close_db() -> None:
+    """Close the main DB connection if open."""
+    global _MintyBot_conn
+    if _MintyBot_conn is None:
+        return
+    try:
+        _MintyBot_conn.close()
+    except mariadb.Error:
+        settings.logger.exception("[MintyBot] DB Close Error")
+    finally:
+        _MintyBot_conn = None
 
 
 def get_cursor():

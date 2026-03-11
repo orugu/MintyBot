@@ -987,6 +987,10 @@ class PokerGameSlash:
 /poker join으로 참가하세요!"""
             )
             await interaction.response.send_message(embed=embed, ephemeral=True)
+            try:
+                await interaction.channel.send(f"[MintyGame] 🎰 방이 생성되었습니다! {interaction.user.name}님이 베팅 {amount:,}Minty로 포커 방을 만들었습니다. /poker join 으로 참가하세요.")
+            except Exception:
+                pass
         
         except Exception as e:
             await db.rollback()
@@ -1194,6 +1198,10 @@ class PokerGameSlash:
             description="베팅금이 모두 반환되었습니다."
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
+        try:
+            await interaction.channel.send(f"[MintyGame] ❗ 방이 제거되었습니다! {interaction.user.name}님이 게임을 취소했습니다.")
+        except Exception:
+            pass
 
 
 class RockPaperScissorsSlash:

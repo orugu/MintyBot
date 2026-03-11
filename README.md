@@ -1,4 +1,4 @@
-# MintyBot v0.1.0_rc3
+# MintyBot v0.1.1
 
 Discord 봇 프로젝트 - 음악 재생, 화폐 시스템, GPT-2 기반 텍스트 생성 기능 제공
 

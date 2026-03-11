@@ -1,4 +1,4 @@
-"""MintyBot v0.1.0_rc3 - Main Entry Point"""
+"""MintyBot v0.1.1_rc1 - Main Entry Point"""
 
 import os
 import sys
@@ -18,6 +18,35 @@ minty_env.minty_config()
 os.system('clear' if os.name != 'nt' else 'cls')
 
 client = MintyBot.client
+
+
+def resolve_discord_token() -> str:
+    """Resolve Discord token by environment mode.
+
+    Priority:
+    - test/dev/staging mode: DISCORD_TOKEN_TEST, then DISCORD_TOKEN
+    - prod mode: DISCORD_TOKEN
+    """
+    bot_env = os.getenv("BOT_ENV", "prod").strip().lower()
+
+    if bot_env in {"test", "dev", "staging"}:
+        token = os.getenv("DISCORD_TOKEN_TEST") or os.getenv("DISCORD_TOKEN")
+        source = "DISCORD_TOKEN_TEST" if os.getenv("DISCORD_TOKEN_TEST") else "DISCORD_TOKEN"
+    else:
+        token = os.getenv("DISCORD_TOKEN")
+        source = "DISCORD_TOKEN"
+
+    if token:
+        token = token.strip().strip('"').strip("'")
+
+    if not token:
+        raise ValueError(
+            "Discord 토큰이 설정되지 않았습니다. "
+            "prod는 DISCORD_TOKEN, test/dev는 DISCORD_TOKEN_TEST 또는 DISCORD_TOKEN을 설정하세요."
+        )
+
+    print(f"[MintyBot] BOT_ENV={bot_env}, using {source}")
+    return token
 
 
 @client.event
@@ -75,6 +104,10 @@ async def on_message(message):
 
 def on_exit():
     """Cleanup on program exit"""
+    try:
+        MintyBot.close_db()
+    except Exception as e:
+        print(f"[MintyBot] 종료 중 Main DB 정리 실패: {e}")
     print("[MintyBot] 프로그램 종료")
 
 
@@ -84,14 +117,19 @@ async def main():
         atexit.register(on_exit)
         load_dotenv()
         
-        discord_token = os.getenv('DISCORD_TOKEN')
-        if not discord_token:
-            raise ValueError("DISCORD_TOKEN이 설정되지 않았습니다.")
+        discord_token = resolve_discord_token()
         
         await client.start(discord_token)
     except Exception as e:
         print(f"[MintyBot] 실행 중 에러: {e}")
         raise
+    finally:
+        # Ensure SQLAlchemy async engine pool connections are released.
+        try:
+            from lib.sqlalchemy_lib.engine import engine
+            await engine.dispose()
+        except Exception as e:
+            print(f"[MintyBot] 종료 중 Async DB 엔진 정리 실패: {e}")
 
 
 if __name__ == "__main__":

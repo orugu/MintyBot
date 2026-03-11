@@ -6,9 +6,16 @@ class HelpCommands(commands.HelpCommand):
     async def send_bot_help(self, mapping):
         help_message = """```**MintyBot Commands:**
         this help message is still fixing... so wait please!
+[General Commands]
 - `!help rank`: help about rank commands.
 - `!help shop`: help about shop commands.
 - `!help`: Display help for a specific command.
+- `!help money`: help about balance commands.
+- `!help etc`: help about etc commands.
+
+[slash commands]
+- `/poker help`: help about poker commands.
+
 
 For more information, visit our [documentation](https://example.com/docs).
 ```"""
@@ -30,7 +37,6 @@ For more information, visit our [documentation](https://example.com/docs/rank).
 - `!register` : register for your account
 - `!shop view`: View the shop items.
 - `!shop`: View the shop items.
-- `!help`: Display this help message.
 
 
 [For admin]
@@ -45,6 +51,11 @@ For more information, visit our [documentation](https://example.com/docs).
             help_message = """```**MintyBot Balance Command:**
 - `!money`: Check your currency balance.
 - `!transfer`: Transfer currency to other users.
+- `!daily`: Claim your daily currency reward.
+- `!give`: get money.
+- `!take`: take money.
+- `!leaderboard`: View the currency leaderboard.
+- `!profile`: Check your user profile.
 
 For more information, visit our [documentation](https://example.com/docs/balance).
 ```"""
@@ -58,8 +69,14 @@ For more information, visit our [documentation](https://example.com/docs/balance
 
 For more information, visit our [documentation](https://example.com/docs/etc).  ```
 ```"""
+
+
+
+
+
         else:
             help_message = "```Command not found. Use `!help` to see the list of available commands.```"
 
         destination = self.get_destination()
         await destination.send(help_message)
+        

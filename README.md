@@ -15,8 +15,16 @@ Discord 봇 프로젝트 - 음악 재생, 화폐 시스템, Gemini 기반 텍스
 `.env` 파일에 다음 내용을 추가하세요:
 
 ```bash
-# Discord Bot Token
-DISCORD_TOKEN=your_discord_token_here
+# MintyBot .env example
+# 필수: Discord 봇 토큰
+DISCORD_TOKEN=
+# 테스트 봇 토큰(선택): BOT_ENV=test/dev일 때 우선 사용
+DISCORD_TOKEN_TEST=
+
+# 실행 모드: prod | test | dev | staging
+BOT_ENV=prod
+
+# 봇 명령어 접두사
 COMMAND_PREFIX=!
 
 # Gemini 설정 (구 MGPT2 대체)

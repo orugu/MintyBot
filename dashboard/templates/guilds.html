@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>내 서버</h1>
+{% if guilds %}
+<div class="guild-list">
+  {% for g in guilds %}
+  <a href="/dashboard/{{ g.id }}">{{ g.name }}</a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <p>관리 권한이 있고 MintyBot이 들어가 있는 서버가 없습니다.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -135,7 +135,9 @@ class PokerGame:
         
         async with AsyncSessionLocal() as db:
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == user_id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == user_id
+                )
                 result = await db.execute(stmt)
                 user = result.scalars().first()
                 
@@ -206,7 +208,9 @@ class PokerGame:
         
         async with AsyncSessionLocal() as db:
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == user_id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == user_id
+                )
                 result = await db.execute(stmt)
                 guest_user = result.scalars().first()
                 
@@ -220,7 +224,9 @@ class PokerGame:
                     await ctx.send(f"[MintyGame] 잔액이 부족합니다. (필요: {bet_amount:,}Minty)")
                     return
                 
-                stmt = select(ServerInfo).where(ServerInfo.user_id == game['host'])
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == game['host']
+                )
                 result = await db.execute(stmt)
                 host_user = result.scalars().first()
                 host_balance = int(host_user.user_balance) if host_user.user_balance else 0
@@ -339,7 +345,9 @@ class PokerGame:
         
         async with AsyncSessionLocal() as db:
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == user_id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == user_id
+                )
                 result = await db.execute(stmt)
                 user = result.scalars().first()
                 current_balance = int(user.user_balance) if user.user_balance else 0
@@ -386,7 +394,9 @@ class PokerGame:
         
         async with AsyncSessionLocal() as db:
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == user_id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == user_id
+                )
                 result = await db.execute(stmt)
                 user = result.scalars().first()
                 current_balance = int(user.user_balance) if user.user_balance else 0
@@ -438,7 +448,9 @@ class PokerGame:
         
         async with AsyncSessionLocal() as db:
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == winner_id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == winner_id
+                )
                 result = await db.execute(stmt)
                 winner = result.scalars().first()
                 current_balance = int(winner.user_balance) if winner.user_balance else 0
@@ -514,13 +526,17 @@ class PokerGame:
                 try:
                     half_pot = game['pot'] // 2
                     
-                    stmt = select(ServerInfo).where(ServerInfo.user_id == game['host'])
+                    stmt = select(ServerInfo).where(
+                        ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == game['host']
+                    )
                     result = await db.execute(stmt)
                     host = result.scalars().first()
                     host_balance = int(host.user_balance) if host.user_balance else 0
                     host.user_balance = host_balance + half_pot
                     
-                    stmt = select(ServerInfo).where(ServerInfo.user_id == game['guest'])
+                    stmt = select(ServerInfo).where(
+                        ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == game['guest']
+                    )
                     result = await db.execute(stmt)
                     guest = result.scalars().first()
                     guest_balance = int(guest.user_balance) if guest.user_balance else 0
@@ -547,7 +563,9 @@ class PokerGame:
         
         async with AsyncSessionLocal() as db:
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == winner_id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == winner_id
+                )
                 result = await db.execute(stmt)
                 winner = result.scalars().first()
                 current_balance = int(winner.user_balance) if winner.user_balance else 0
@@ -691,7 +709,9 @@ class RockPaperScissors:
         async with AsyncSessionLocal() as db:
             try:
                 # 도전자 확인
-                stmt = select(ServerInfo).where(ServerInfo.user_id == user_id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == user_id
+                )
                 result = await db.execute(stmt)
                 challenger = result.scalars().first()
                 
@@ -706,7 +726,9 @@ class RockPaperScissors:
                     return
                 
                 # 상대방 확인
-                stmt = select(ServerInfo).where(ServerInfo.user_id == opponent_id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == opponent_id
+                )
                 result = await db.execute(stmt)
                 opponent_user = result.scalars().first()
                 
@@ -822,13 +844,17 @@ class RockPaperScissors:
             try:
                 if result == 'tie':
                     # 각각 베팅금 반환
-                    stmt = select(ServerInfo).where(ServerInfo.user_id == game['challenger'])
+                    stmt = select(ServerInfo).where(
+                        ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == game['challenger']
+                    )
                     result_db = await db.execute(stmt)
                     challenger = result_db.scalars().first()
                     challenger_balance = int(challenger.user_balance) if challenger.user_balance else 0
                     challenger.user_balance = challenger_balance + game['bet']
                     
-                    stmt = select(ServerInfo).where(ServerInfo.user_id == game['opponent'])
+                    stmt = select(ServerInfo).where(
+                        ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == game['opponent']
+                    )
                     result_db = await db.execute(stmt)
                     opponent = result_db.scalars().first()
                     opponent_balance = int(opponent.user_balance) if opponent.user_balance else 0
@@ -838,7 +864,9 @@ class RockPaperScissors:
                 
                 elif result == 'challenger_win':
                     # 도전자 승리
-                    stmt = select(ServerInfo).where(ServerInfo.user_id == game['challenger'])
+                    stmt = select(ServerInfo).where(
+                        ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == game['challenger']
+                    )
                     result_db = await db.execute(stmt)
                     challenger = result_db.scalars().first()
                     challenger_balance = int(challenger.user_balance) if challenger.user_balance else 0
@@ -848,7 +876,9 @@ class RockPaperScissors:
                 
                 else:
                     # 상대방 승리
-                    stmt = select(ServerInfo).where(ServerInfo.user_id == game['opponent'])
+                    stmt = select(ServerInfo).where(
+                        ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == game['opponent']
+                    )
                     result_db = await db.execute(stmt)
                     opponent = result_db.scalars().first()
                     opponent_balance = int(opponent.user_balance) if opponent.user_balance else 0
@@ -940,12 +970,14 @@ class PokerGameSlash:
         # 잔액 확인
         db = AsyncSessionLocal()
         try:
-            stmt = select(ServerInfo).where(ServerInfo.user_id == interaction.user.id)
+            stmt = select(ServerInfo).where(
+                ServerInfo.guild_id == interaction.guild.id, ServerInfo.user_id == interaction.user.id
+            )
             result = await db.execute(stmt)
             user = result.scalars().first()
             
             if not user:
-                user = ServerInfo(user_id=interaction.user.id, user_balance=0)
+                user = ServerInfo(guild_id=interaction.guild.id, user_id=interaction.user.id, user_balance=0)
                 db.add(user)
                 await db.commit()
             
@@ -1030,12 +1062,14 @@ class PokerGameSlash:
         # 잔액 확인
         db = AsyncSessionLocal()
         try:
-            stmt = select(ServerInfo).where(ServerInfo.user_id == interaction.user.id)
+            stmt = select(ServerInfo).where(
+                ServerInfo.guild_id == interaction.guild.id, ServerInfo.user_id == interaction.user.id
+            )
             result = await db.execute(stmt)
             user = result.scalars().first()
             
             if not user:
-                user = ServerInfo(user_id=interaction.user.id, user_balance=0)
+                user = ServerInfo(guild_id=interaction.guild.id, user_id=interaction.user.id, user_balance=0)
                 db.add(user)
                 await db.commit()
             
@@ -1165,7 +1199,9 @@ class PokerGameSlash:
         db = AsyncSessionLocal()
         try:
             # 호스트 잔액 복구
-            stmt = select(ServerInfo).where(ServerInfo.user_id == game['host'])
+            stmt = select(ServerInfo).where(
+                ServerInfo.guild_id == interaction.guild.id, ServerInfo.user_id == game['host']
+            )
             result = await db.execute(stmt)
             host_user = result.scalars().first()
             if host_user:
@@ -1174,7 +1210,9 @@ class PokerGameSlash:
             
             # 게스트 잔액 복구 (게스트가 참가했다면)
             if game['guest']:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == game['guest'])
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == interaction.guild.id, ServerInfo.user_id == game['guest']
+                )
                 result = await db.execute(stmt)
                 guest_user = result.scalars().first()
                 if guest_user:
@@ -1229,24 +1267,28 @@ class RockPaperScissorsSlash:
         db = AsyncSessionLocal()
         try:
             # 도전자 잔액 확인
-            stmt = select(ServerInfo).where(ServerInfo.user_id == interaction.user.id)
+            stmt = select(ServerInfo).where(
+                ServerInfo.guild_id == interaction.guild.id, ServerInfo.user_id == interaction.user.id
+            )
             result = await db.execute(stmt)
             challenger = result.scalars().first()
             
             if not challenger:
-                challenger = ServerInfo(user_id=interaction.user.id, user_balance=0)
+                challenger = ServerInfo(guild_id=interaction.guild.id, user_id=interaction.user.id, user_balance=0)
                 db.add(challenger)
                 await db.commit()
             
             challenger_balance = int(challenger.user_balance) if challenger.user_balance else 0
             
             # 상대방 잔액 확인
-            stmt = select(ServerInfo).where(ServerInfo.user_id == opponent.id)
+            stmt = select(ServerInfo).where(
+                ServerInfo.guild_id == interaction.guild.id, ServerInfo.user_id == opponent.id
+            )
             result = await db.execute(stmt)
             opponent_user = result.scalars().first()
             
             if not opponent_user:
-                opponent_user = ServerInfo(user_id=opponent.id, user_balance=0)
+                opponent_user = ServerInfo(guild_id=interaction.guild.id, user_id=opponent.id, user_balance=0)
                 db.add(opponent_user)
                 await db.commit()
             
@@ -1367,7 +1409,9 @@ class RockPaperScissorsSlash:
                     loser_id = game['challenger']
                 
                 # 승자 잔액 업데이트
-                stmt = select(ServerInfo).where(ServerInfo.user_id == winner_id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == interaction.guild.id, ServerInfo.user_id == winner_id
+                )
                 result_db = await db.execute(stmt)
                 winner = result_db.scalars().first()
                 winner_balance = int(winner.user_balance) if winner.user_balance else 0
@@ -1377,13 +1421,17 @@ class RockPaperScissorsSlash:
             
             else:  # tie
                 # 무승부 시 양쪽 모두 베팅금 반환
-                stmt = select(ServerInfo).where(ServerInfo.user_id == game['challenger'])
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == interaction.guild.id, ServerInfo.user_id == game['challenger']
+                )
                 result_db = await db.execute(stmt)
                 challenger = result_db.scalars().first()
                 challenger_balance = int(challenger.user_balance) if challenger.user_balance else 0
                 challenger.user_balance = challenger_balance + game['bet']
                 
-                stmt = select(ServerInfo).where(ServerInfo.user_id == game['opponent'])
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == interaction.guild.id, ServerInfo.user_id == game['opponent']
+                )
                 result_db = await db.execute(stmt)
                 opponent = result_db.scalars().first()
                 opponent_balance = int(opponent.user_balance) if opponent.user_balance else 0

@@ -1,6 +1,6 @@
 [project]
 name = "mintybot-v0-1-1"
-version = "0.1.2"
+version = "0.2.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -30,4 +30,6 @@ dependencies = [
     "pymysql>=1.1.2",
     "asyncmy>=0.2.10",
     "google-genai>=1.0.0",
+    "pillow>=10.0.0",
+    "itsdangerous>=2.1.0",
 ]

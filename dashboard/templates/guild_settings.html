@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/dashboard" class="muted">&larr; 서버 목록</a></p>
+<h1>{{ guild.name }}</h1>
+<p><a href="/dashboard/{{ guild.id }}/shop">🛒 상점 관리로 이동</a></p>
+
+{% if saved %}<div class="flash">저장되었습니다.</div>{% endif %}
+
+<form method="post" action="/dashboard/{{ guild.id }}">
+  <div class="card">
+    <h2>웰컴 메시지</h2>
+    <div class="checkbox-row">
+      <input type="checkbox" name="welcome_enabled" id="welcome_enabled" {% if settings.welcome_enabled %}checked{% endif %}>
+      <label for="welcome_enabled" style="margin:0;">활성화</label>
+    </div>
+    <label>채널</label>
+    <select name="welcome_channel_id">
+      <option value="">- 선택 안 함 -</option>
+      {% for ch in text_channels %}
+      <option value="{{ ch.id }}" {% if settings.welcome_channel_id == ch.id %}selected{% endif %}>#{{ ch.name }}</option>
+      {% endfor %}
+    </select>
+    <label>메시지 (플레이스홀더: {{ '{user}' }}, {{ '{server}' }})</label>
+    <textarea name="welcome_message">{{ settings.welcome_message or '' }}</textarea>
+  </div>
+
+  <div class="card">
+    <h2>모더레이션 로그</h2>
+    <label>로그 채널</label>
+    <select name="mod_log_channel_id">
+      <option value="">- 선택 안 함 -</option>
+      {% for ch in text_channels %}
+      <option value="{{ ch.id }}" {% if settings.mod_log_channel_id == ch.id %}selected{% endif %}>#{{ ch.name }}</option>
+      {% endfor %}
+    </select>
+
+    <div class="checkbox-row">
+      <input type="checkbox" name="levelup_message_enabled" id="levelup_message_enabled" {% if settings.levelup_message_enabled %}checked{% endif %}>
+      <label for="levelup_message_enabled" style="margin:0;">레벨업 메시지 표시</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>자동모드</h2>
+    <div class="checkbox-row">
+      <input type="checkbox" name="automod_profanity" id="automod_profanity" {% if settings.automod_profanity %}checked{% endif %}>
+      <label for="automod_profanity" style="margin:0;">욕설 필터</label>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" name="automod_spam" id="automod_spam" {% if settings.automod_spam %}checked{% endif %}>
+      <label for="automod_spam" style="margin:0;">스팸(도배) 필터</label>
+    </div>
+    <label>스팸 기준: <span class="muted">N초 안에 M개 초과 메시지</span></label>
+    <input type="number" name="automod_spam_limit" value="{{ settings.automod_spam_limit }}" min="1" style="display:inline-block;width:45%;">
+    <input type="number" name="automod_spam_seconds" value="{{ settings.automod_spam_seconds }}" min="1" style="display:inline-block;width:45%;">
+    <div class="checkbox-row">
+      <input type="checkbox" name="automod_image_filter" id="automod_image_filter" {% if settings.automod_image_filter %}checked{% endif %}>
+      <label for="automod_image_filter" style="margin:0;">이미지 첨부 차단</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>경고 자동 제재</h2>
+    <div class="checkbox-row">
+      <input type="checkbox" name="warn_auto_action_enabled" id="warn_auto_action_enabled" {% if settings.warn_auto_action_enabled %}checked{% endif %}>
+      <label for="warn_auto_action_enabled" style="margin:0;">활성화</label>
+    </div>
+    <label>임계 경고 횟수</label>
+    <input type="number" name="warn_auto_action_threshold" value="{{ settings.warn_auto_action_threshold }}" min="1">
+    <label>제재 종류</label>
+    <select name="warn_auto_action">
+      <option value="timeout" {% if settings.warn_auto_action == 'timeout' %}selected{% endif %}>타임아웃</option>
+      <option value="kick" {% if settings.warn_auto_action == 'kick' %}selected{% endif %}>추방</option>
+      <option value="ban" {% if settings.warn_auto_action == 'ban' %}selected{% endif %}>차단</option>
+    </select>
+    <label>타임아웃 시간 (분)</label>
+    <input type="number" name="warn_auto_timeout_minutes" value="{{ settings.warn_auto_timeout_minutes }}" min="1">
+  </div>
+
+  <button type="submit">저장</button>
+</form>
+{% endblock %}

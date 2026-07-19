@@ -1,218 +1,188 @@
-import mariadb
-from contextlib import contextmanager
-from dotenv import load_dotenv
-import os
-from src import MintyBot
-# -----------------------------------
-# .env config load
-# add to .env
-#
-# MINTYRANK_HOST="your ip or address"
-# MINTYRANK_PORT="your port"
-# MINTYRANK_USER="your user"
-# MINTYRANK_PASSWORD="your password"
-# MINTYRANK_DATABASE="your database"
-# -----------------------------------
+"""MintyRank - Leveling / XP system (SQLAlchemy, per-guild)"""
 
-load_dotenv()
-client= MintyBot.client
-MintyRank_message_toggle= True
+import discord
+from discord.ext import commands
+from sqlalchemy import select, func, or_, and_
 
-# -----------------------------------
-# Connect to MariaDB
-# -----------------------------------
-def get_db() -> mariadb.Connection:
-    global MintyRank_message_toggle
-    if MintyRank_message_toggle:
-        print("[MintyRank] MintyRank DB Connection Started")
-    try:
-        conn = mariadb.connect(
-            host= os.getenv("MINTYRANK_HOST"),
-            user= os.getenv("MINTYRANK_USER"),
-            password= os.getenv("MINTYRANK_PASSWORD"),
-            database= os.getenv("MINTYRANK_DATABASE"),
-            port= int(os.getenv("MINTYRANK_PORT")),
-            autocommit=False
-        )
-        if MintyRank_message_toggle:
-            print("[MintyRank] MintyRank DB Connection Completed")
-        MintyRank_message_toggle=False
-        return conn
+from src import MintyBot, settings
+from lib.sqlalchemy_lib.engine import AsyncSessionLocal
+from lib.sqlalchemy_lib.model import UserRank, GuildSettings, ServerShopInfo, UserInventory
+from mintyrank import rank_card
 
-    except mariadb.Error as e:
-        print(f"[MintyRank] MintyRank DB Connection Failed: {e}")
-        raise
+client = MintyBot.client
 
 
-@contextmanager
-def get_db_cursor():
-    """Yield a DB cursor and always close cursor/connection."""
-    conn = get_db()
-    cur = conn.cursor()
-    try:
-        yield conn, cur
-    finally:
-        try:
-            cur.close()
-        finally:
-            conn.close()
-
-#rank test profile 
-class MockMember:
-    def __init__(self, user_id, name):
-        self.id = user_id
-        self.name = name
-
-
-# -----------------------------------
-# 유저 랭크 데이터 오브젝트
-#User Rank Profile
-# -----------------------------------
-class UserRank:
-    def __init__(self, user_id, nickname, level=1, exp=0, max_exp=100):
-        self.id = user_id
-        self.nickname = nickname
-        self.level = level
-        self.experience = exp
-        self.max_experience = max_exp
-        self.toggle_levelup_message = False  #레벨업 메시지 토글 기본값은 켜짐
-
-    def add_experience(self, text: str):
-        self.experience += len(text)
-
-    def exp_check(self, message=None):
-        if self.experience >= self.max_experience:
-            self.experience -= self.max_experience
-            self.level += 1 
-            self.max_experience = int(self.max_experience * (1.2)**self.level)
-            self.toggle_levelup_message = True  #레벨업 메시지 토글 켜기
-
-    async def level_up_message(self, message):
-        if self.toggle_levelup_message:
-            self.toggle_levelup_message = False  #레벨업 메시지 토글 끄기
-            await message.channel.send(f"축하합니다, {self.nickname}님! 레벨 {self.level}로 상승하셨습니다! 🎉")
-    
-    def remove_experience(self, amount):
-        self.experience = max(0, self.experience - amount)
-
-    def __repr__(self):
-        return f"<UserRank {self.nickname} | LV:{self.level} EXP:{self.experience}/{self.max_experience}>"
-
-
-# -----------------------------------
-# MariaDB 를 이용한 Rank Manager
-# -----------------------------------
-class RankDB:
-
-    @staticmethod
-    def _row_to_user(row):
-        return UserRank(
-            user_id=row[0],
-            nickname=row[1],
-            level=row[2],
-            exp=row[3],
-            max_exp=row[4]
-        )
-
-    # 유저 가져오기 (없으면 생성)
-    @staticmethod
-    def get_user(member):
-        with get_db_cursor() as (conn, cur):
-            cur.execute(
-                "SELECT user_id, nickname, level, experience, max_experience FROM user_rank WHERE user_id = ?",
-                (member.id,)
-            )
-            row = cur.fetchone()
-
-            # 신규 유저인 경우 DB에 추가
-            if row is None:
-                cur.execute(
-                    "INSERT INTO user_rank (user_id, nickname) VALUES (?, ?)",
-                    (member.id, member.name)
-                )
-                conn.commit()
-                return UserRank(member.id, member.name)
-
-            return RankDB._row_to_user(row)
-
-    # 저장 (UPDATE)
-    @staticmethod
-    def save_user(user: UserRank):
-        with get_db_cursor() as (conn, cur):
-            cur.execute("""
-                UPDATE user_rank
-                SET nickname=?, level=?, experience=?, max_experience=?
-                WHERE user_id=?
-            """, (user.nickname, user.level, user.experience, user.max_experience, user.id))
-
-            conn.commit()
-
-    @staticmethod
-    def add_experience_and_save(member, text):
-        """Process one message using a single DB connection/transaction."""
-        with get_db_cursor() as (conn, cur):
-            cur.execute(
-                "SELECT user_id, nickname, level, experience, max_experience FROM user_rank WHERE user_id = ?",
-                (member.id,)
-            )
-            row = cur.fetchone()
-
-            if row is None:
-                user = UserRank(member.id, member.name)
-            else:
-                user = RankDB._row_to_user(row)
-
-            user.add_experience(text)
-            user.exp_check()
-
-            if row is None:
-                cur.execute(
-                    """
-                    INSERT INTO user_rank (user_id, nickname, level, experience, max_experience)
-                    VALUES (?, ?, ?, ?, ?)
-                    """,
-                    (user.id, user.nickname, user.level, user.experience, user.max_experience)
-                )
-            else:
-                cur.execute("""
-                    UPDATE user_rank
-                    SET nickname=?, level=?, experience=?, max_experience=?
-                    WHERE user_id=?
-                """, (user.nickname, user.level, user.experience, user.max_experience, user.id))
-
-            conn.commit()
-            return user
-
-    # 경험치 추가 처리
-    @staticmethod
-    def add_exp(member, text):
-        user = RankDB.get_user(member)
-
-        user.add_experience(text)
-        user.exp_check()
-
-        RankDB.save_user(user)
-
+async def get_user_row(guild_id: int, user_id: int) -> UserRank:
+    """Fetch a user's rank row, or an unsaved default if they have none yet."""
+    async with AsyncSessionLocal() as db:
+        stmt = select(UserRank).where(UserRank.guild_id == guild_id, UserRank.user_id == user_id)
+        result = await db.execute(stmt)
+        user = result.scalars().first()
+        if user is None:
+            return UserRank(guild_id=guild_id, user_id=user_id, level=1, experience=0, max_experience=100)
         return user
 
 
-# -----------------------------------
-# 오류 메시지
-# -----------------------------------
-class RankErrorHandler:
-    @staticmethod
-    async def check_data_fail(message):
-        await message.channel.send("랭크 데이터 오류 발생 — 관리자에게 문의하세요.")
+async def get_rank_position(guild_id: int, level: int, experience: int) -> int:
+    """1-indexed position on the guild leaderboard for the given level/experience."""
+    async with AsyncSessionLocal() as db:
+        stmt = select(func.count()).select_from(UserRank).where(
+            UserRank.guild_id == guild_id,
+            or_(
+                UserRank.level > level,
+                and_(UserRank.level == level, UserRank.experience > experience),
+            ),
+        )
+        result = await db.execute(stmt)
+        higher_count = result.scalar() or 0
+        return higher_count + 1
+
+
+async def get_leaderboard(guild_id: int, limit: int = 10):
+    async with AsyncSessionLocal() as db:
+        stmt = (
+            select(UserRank)
+            .where(UserRank.guild_id == guild_id)
+            .order_by(UserRank.level.desc(), UserRank.experience.desc())
+            .limit(limit)
+        )
+        result = await db.execute(stmt)
+        return result.scalars().all()
+
+
+async def is_levelup_message_enabled(guild_id: int) -> bool:
+    async with AsyncSessionLocal() as db:
+        stmt = select(GuildSettings.levelup_message_enabled).where(GuildSettings.guild_id == guild_id)
+        result = await db.execute(stmt)
+        value = result.scalars().first()
+        return True if value is None else bool(value)
+
+
+async def add_experience_and_save(member, guild_id: int, text: str):
+    """Add XP for one message. Returns (level, experience, max_experience, leveled_up)."""
+    async with AsyncSessionLocal() as db:
+        stmt = select(UserRank).where(
+            UserRank.guild_id == guild_id, UserRank.user_id == member.id
+        ).with_for_update()
+        result = await db.execute(stmt)
+        user = result.scalars().first()
+
+        if user is None:
+            # NOTE: SQLAlchemy Column(default=...) is only applied at flush time, not on
+            # the transient Python object - level/experience/max_experience would still
+            # be None here (and blow up the arithmetic below) if left unset.
+            user = UserRank(guild_id=guild_id, user_id=member.id, nickname=member.name,
+                             level=1, experience=0, max_experience=100)
+            db.add(user)
+
+        user.nickname = member.name
+        user.experience = (user.experience or 0) + len(text)
+
+        leveled_up = False
+        while user.experience >= user.max_experience:
+            user.experience -= user.max_experience
+            user.level += 1
+            user.max_experience = int(user.max_experience * (1.2) ** user.level)
+            leveled_up = True
+
+        await db.commit()
+        return user.level, user.experience, user.max_experience, leveled_up
+
+
+async def set_card_color(guild_id: int, user_id: int, hex_color: str) -> None:
+    async with AsyncSessionLocal() as db:
+        stmt = select(UserRank).where(UserRank.guild_id == guild_id, UserRank.user_id == user_id)
+        result = await db.execute(stmt)
+        user = result.scalars().first()
+        if user is None:
+            user = UserRank(guild_id=guild_id, user_id=user_id, card_color=hex_color,
+                             level=1, experience=0, max_experience=100)
+            db.add(user)
+        else:
+            user.card_color = hex_color
+        await db.commit()
 
 
 @client.command()
+@commands.guild_only()
 async def rank(ctx):
+    if not MintyBot.is_channel_enabled(ctx.channel.id):
+        return
 
-    if MintyBot.is_channel_enabled(ctx.channel.id):
-        rank_profile = RankDB.get_user(ctx.author)
-        rankmessage=("```"
-                f"level : {rank_profile.level}\n"
-                f"exp : {rank_profile.experience} / {rank_profile.max_experience}\n"
-                f"nickname : {rank_profile.nickname}\n"
-                "```")
-        await ctx.send(rankmessage)
+    user = await get_user_row(ctx.guild.id, ctx.author.id)
+    position = await get_rank_position(ctx.guild.id, user.level, user.experience)
+
+    try:
+        buf = await rank_card.render_level_card(
+            ctx.author, user.level, user.experience, user.max_experience, position, user.card_color
+        )
+        await ctx.send(file=discord.File(buf, filename="rank.png"))
+    except Exception as e:
+        settings.logger.exception("[MintyRank] Level card render failed")
+        await ctx.send(
+            f"```level : {user.level}\n"
+            f"exp : {user.experience} / {user.max_experience}\n"
+            f"nickname : {ctx.author.display_name}\n```"
+        )
+
+
+@client.command(name="ranktop", aliases=["ranklb"])
+@commands.guild_only()
+async def rank_leaderboard(ctx):
+    if not MintyBot.is_channel_enabled(ctx.channel.id):
+        return
+
+    top_users = await get_leaderboard(ctx.guild.id, limit=10)
+    if not top_users:
+        await ctx.send("[MintyRank] 아직 랭킹 데이터가 없습니다.")
+        return
+
+    message = "```\n[📈 레벨 기준 상위 10명 랭킹]\n\n"
+    for i, u in enumerate(top_users, start=1):
+        medal = "🥇" if i == 1 else "🥈" if i == 2 else "🥉" if i == 3 else "  "
+        name = (u.nickname or str(u.user_id))[:15]
+        message += f"{medal} {i:2d}위 | {name:15s} | Lv.{u.level:<3d} | {u.experience}/{u.max_experience} XP\n"
+    message += "```"
+    await ctx.send(message)
+
+
+@client.group(name="card", invoke_without_command=True)
+@commands.guild_only()
+async def card(ctx):
+    await ctx.send("사용법: `!card color <아이템 이름>` (상점에서 구매한 색상 프리셋 중 하나)")
+
+
+@card.command(name="color")
+@commands.guild_only()
+async def card_color(ctx, *, item_name: str = None):
+    """구매한 card_color 아이템으로 레벨 카드 색상을 변경."""
+    if not item_name:
+        await ctx.send("사용법: `!card color <아이템 이름>`")
+        return
+
+    async with AsyncSessionLocal() as db:
+        item_result = await db.execute(
+            select(ServerShopInfo).where(
+                ServerShopInfo.guild_id == ctx.guild.id,
+                ServerShopInfo.item_name == item_name,
+                ServerShopInfo.item_type == "card_color",
+            )
+        )
+        item = item_result.scalars().first()
+        if item is None:
+            await ctx.send(f"[MintyRank] '{item_name}' 색상 아이템을 상점에서 찾을 수 없습니다.")
+            return
+
+        owned_result = await db.execute(
+            select(UserInventory).where(
+                UserInventory.guild_id == ctx.guild.id,
+                UserInventory.user_id == ctx.author.id,
+                UserInventory.item_id == item.item_id,
+            )
+        )
+        if owned_result.scalars().first() is None:
+            await ctx.send(f"[MintyRank] '{item.item_name}'을(를) 보유하고 있지 않습니다. `!shop buy {item.item_name}`으로 먼저 구매하세요.")
+            return
+
+    await set_card_color(ctx.guild.id, ctx.author.id, item.item_value or "#5865F2")
+    await ctx.send(f"[MintyRank] 레벨 카드 색상을 '{item.item_name}'(으)로 변경했습니다. `!rank`로 확인해보세요.")

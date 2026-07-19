@@ -11,6 +11,7 @@ class HelpCommands(commands.HelpCommand):
 - `!help shop`: help about shop commands.
 - `!help`: Display help for a specific command.
 - `!help money`: help about balance commands.
+- `!help mod`: help about moderation commands.
 - `!help etc`: help about etc commands.
 
 [slash commands]
@@ -25,9 +26,9 @@ For more information, visit our [documentation](https://example.com/docs).
     async def send_command_help(self, command):
         if command.name == "rank":
             help_message = """```**MintyBot Rank Commands:**
-- `!rank`: Check your rank and experience.
-- `!rank leaderboard`: View the rank leaderboard.
-- `!rank reset`: Reset your rank data.
+- `!rank`: 레벨 카드 이미지로 내 레벨/경험치 확인
+- `!ranktop`: 서버 레벨 랭킹 TOP 10
+- `!card color <아이템 이름>`: 상점에서 구매한 색상 프리셋으로 레벨 카드 색을 변경
 
 For more information, visit our [documentation](https://example.com/docs/rank).
 ```"""
@@ -36,8 +37,8 @@ For more information, visit our [documentation](https://example.com/docs/rank).
             help_message = """```**MintyBot Shop Commands:**
 - `!register` : register for your account
 - `!shop view`: View the shop items.
-- `!shop`: View the shop items.
-
+- `!shop buy <name>`: Buy an item (deducts balance, adds to your inventory).
+- `!shop inventory`: View items you own in this server.
 
 [For admin]
 - `!shop initialize`: Initialize the shop.
@@ -58,6 +59,25 @@ For more information, visit our [documentation](https://example.com/docs).
 - `!profile`: Check your user profile.
 
 For more information, visit our [documentation](https://example.com/docs/balance).
+```"""
+
+        elif command.name == "mod":
+            help_message = """```**MintyBot Moderation Commands:**
+- `!kick @user [사유]`: 멤버 추방 (kick_members 권한 필요)
+- `!ban @user [사유]`: 멤버 차단 (ban_members 권한 필요)
+- `!timeout @user <분> [사유]`: 타임아웃 (moderate_members 권한 필요)
+- `!warn @user [사유]`: 경고 부여 (누적 시 자동 제재 가능)
+- `!warnings @user`: 경고 내역 조회
+- `!clear <개수>`: 메시지 일괄 삭제 (manage_messages 권한 필요)
+
+[서버 설정 - manage_guild 권한 필요]
+- `!settings`: 현재 서버 설정 확인
+- `!settings welcome on #채널 환영 메시지`: 웰컴 메시지 설정
+- `!settings modlog #채널`: 모더레이션 로그 채널 설정
+- `!settings automod profanity|spam|image on|off`: 자동모드 필터
+- `!settings warnaction on 3 timeout 10`: 경고 N회 누적 시 자동 제재
+
+For more information, visit our [documentation](https://example.com/docs/mod).
 ```"""
 
         elif command.name == "etc":

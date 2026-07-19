@@ -35,9 +35,11 @@ RUN mkdir -p /app/music /app/tts /app/tmp /app/hf_cache /app/torch_cache && \
     chmod -R 755 /app/music /app/tts /app/tmp /app/hf_cache /app/torch_cache
 
 USER root
-# Ensure ffmpeg/ffprobe are available at runtime for yt-dlp/postprocessing
+# Ensure ffmpeg/ffprobe are available at runtime for yt-dlp/postprocessing.
+# fonts-nanum: Hangul-capable font for level card rendering (Pillow).
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
+    fonts-nanum \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies into the final image runtime

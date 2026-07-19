@@ -2,6 +2,7 @@
 
 import os
 
+from discord.ext import commands
 from dotenv import load_dotenv
 from sqlalchemy import select
 
@@ -31,9 +32,14 @@ async def Currency_process(message):
     if message.author.bot:
         return
     
+    if message.guild is None:
+        return
+
     try:
         async with AsyncSessionLocal() as db:
-            stmt = select(ServerInfo).where(ServerInfo.user_id == message.author.id)
+            stmt = select(ServerInfo).where(
+                ServerInfo.guild_id == message.guild.id, ServerInfo.user_id == message.author.id
+            )
             result = await db.execute(stmt)
             user = result.scalars().first()
             
@@ -54,6 +60,7 @@ async def Currency_process(message):
 
 
 @client.command()
+@commands.guild_only()
 async def register(ctx):
     """Register to MintyCurrency system"""
     if MintyBot.is_channel_enabled(ctx.channel.id):
@@ -61,12 +68,14 @@ async def register(ctx):
 
 
 @client.command()
+@commands.guild_only()
 async def daily(ctx):
     """Claim daily bonus of 1000 currency"""
     if MintyBot.is_channel_enabled(ctx.channel.id):
         await MintyCurrency_lib.UserCurrency.daily_check(ctx)
 
 @client.command()
+@commands.guild_only()
 async def money(ctx, action: str = None, target = None, amount: int = None):
     """Check your current balance or add/remove money (guild owner only)
     Usage: 
@@ -122,6 +131,7 @@ async def money(ctx, action: str = None, target = None, amount: int = None):
 
 
 @client.command()
+@commands.guild_only()
 async def transfer(ctx, name: str, amount: int):
     """Transfer currency to another user"""
     if MintyBot.is_channel_enabled(ctx.channel.id):
@@ -129,6 +139,7 @@ async def transfer(ctx, name: str, amount: int):
 
 
 @client.command()
+@commands.guild_only()
 async def give(ctx):
     """Work to earn random currency"""
     if MintyBot.is_channel_enabled(ctx.channel.id):
@@ -136,6 +147,7 @@ async def give(ctx):
 
 
 @client.command()
+@commands.guild_only()
 async def take(ctx):
     """Commit crime to earn high-risk currency"""
     if MintyBot.is_channel_enabled(ctx.channel.id):
@@ -143,6 +155,7 @@ async def take(ctx):
 
 
 @client.command()
+@commands.guild_only()
 async def gamble(ctx):
     """Gamble your currency"""
     if MintyBot.is_channel_enabled(ctx.channel.id):
@@ -150,6 +163,7 @@ async def gamble(ctx):
 
 
 @client.command()
+@commands.guild_only()
 async def leaderboard(ctx):
     """Display currency leaderboard"""
     if MintyBot.is_channel_enabled(ctx.channel.id):

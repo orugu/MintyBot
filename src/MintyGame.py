@@ -11,6 +11,7 @@ client = MintyBot.client
 
 
 @client.tree.command(name="poker", description="1v1 포커 게임")
+@app_commands.guild_only()
 @app_commands.describe(
     action="게임 액션 (create/join/hand/check/call/bet/fold/status/cancel/help)",
     amount="베팅 금액 (bet/create 시 필수)"
@@ -83,6 +84,7 @@ async def poker(interaction: discord.Interaction, action: str, amount: int = Non
 
 
 @client.tree.command(name="rps", description="가위바위보 게임 - 다른 사용자와 베팅")
+@app_commands.guild_only()
 @app_commands.describe(
     action="게임 액션 (challenge/rock/paper/scissors/help)",
     opponent="상대방 (@mention)",

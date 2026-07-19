@@ -54,7 +54,9 @@ class UserCurrency:
         async with AsyncSessionLocal() as db:
             print(f"[MintyCurrency] Registration DB Session Opened : {ctx.author.id}")
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == ctx.author.id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == ctx.author.id
+                )
                 result = await db.execute(stmt)
                 user = result.scalars().first()
                 print(f"[MintyCurrency] Registration User Query Executed : {ctx.author.id}")
@@ -65,9 +67,10 @@ class UserCurrency:
             try:
                 if user is None:
                     new_user = ServerInfo(
+                        guild_id=ctx.guild.id,
                         user_id=ctx.author.id,
                         user_name=ctx.author.name,
-                        user_balance=1000  
+                        user_balance=1000
                     )
 
                     print(f"[MintyCurrency] New user creating : {ctx.author.id}, {ctx.author.name}")
@@ -101,7 +104,9 @@ class UserCurrency:
                 # concurrent !daily (double click, duplicate message event) blocks
                 # until this transaction commits, instead of both reading the
                 # same last_login and double-awarding the bonus.
-                stmt = select(ServerInfo).where(ServerInfo.user_id == ctx.author.id).with_for_update()
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == ctx.author.id
+                ).with_for_update()
                 result = await db.execute(stmt)
                 user = result.scalars().first()
                 
@@ -167,15 +172,17 @@ class UserCurrency:
         async with AsyncSessionLocal() as db:
             print(f"[MintyCurrency] Money Check DB Session Opened : {ctx.author.id}")
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == ctx.author.id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == ctx.author.id
+                )
                 result = await db.execute(stmt)
                 user = result.scalars().first()
-                
+
             except Exception as e:
                 print(f"[MintyCurrency] Daily Check User Query Failed : {ctx.author.id}, Error: {e}")
                 await ctx.send("[MintyCurrency] 오류가 발생했습니다. 관리자에게 문의해주세요.")
                 return
-            
+
             if user is None:
                 print(f"[MintyCurrency] User not registered: {ctx.author.id}, {ctx.author.name}")
                 await ctx.send("[MintyCurrency] 회원가입이 필요합니다. !register 명령어를 사용해주세요.")
@@ -184,8 +191,10 @@ class UserCurrency:
             # 돈 체크 로직 구현 (예: 마지막 출석일과 비교 등)
             else:
                 print(f"[MintyCurrency] User found for Money Check: {ctx.author.id}, {ctx.author.name}")
-                
-                money=select(ServerInfo.user_balance).where(ServerInfo.user_id == ctx.author.id)
+
+                money = select(ServerInfo.user_balance).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == ctx.author.id
+                )
                 result = await db.execute(money)
                 user_balance = result.scalars().first()
                 print(f"[MintyCurrency] User balance: {user_balance}")
@@ -210,15 +219,17 @@ class UserCurrency:
         async with AsyncSessionLocal() as db:
             print(f"[MintyCurrency] Money Check DB Session Opened : {ctx.author.id}")
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == ctx.author.id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == ctx.author.id
+                )
                 result = await db.execute(stmt)
                 user = result.scalars().first()
-                
+
             except Exception as e:
                 print(f"[MintyCurrency] Daily Check User Query Failed : {ctx.author.id}, Error: {e}")
                 await ctx.send("[MintyCurrency] 오류가 발생했습니다. 관리자에게 문의해주세요.")
                 return
-            
+
             if user is None:
                 print(f"[MintyCurrency] User not registered: {ctx.author.id}, {ctx.author.name}")
                 await ctx.send("[MintyCurrency] 회원가입이 필요합니다. !register 명령어를 사용해주세요.")
@@ -227,7 +238,9 @@ class UserCurrency:
             else:
                 print(f"[MintyCurrency] User found for Work: {ctx.author.id}, {ctx.author.name}")
                 try:
-                    stmt = select(ServerInfo).where(ServerInfo.user_id == ctx.author.id)
+                    stmt = select(ServerInfo).where(
+                        ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == ctx.author.id
+                    )
                     result = await db.execute(stmt)
                     user = result.scalars().first()
                     
@@ -266,15 +279,17 @@ class UserCurrency:
         async with AsyncSessionLocal() as db:
             print(f"[MintyCurrency] Crime check DB Session Opened : {ctx.author.id}")
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == ctx.author.id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == ctx.author.id
+                )
                 result = await db.execute(stmt)
                 user = result.scalars().first()
-                
+
             except Exception as e:
                 print(f"[MintyCurrency] Crime Check User Query Failed : {ctx.author.id}, Error: {e}")
                 await ctx.send("[MintyCurrency] 오류가 발생했습니다. 관리자에게 문의해주세요.")
                 return
-            
+
             if user is None:
                 print(f"[MintyCurrency] User not registered: {ctx.author.id}, {ctx.author.name}")
                 await ctx.send("[MintyCurrency] 회원가입이 필요합니다. !register 명령어를 사용해주세요.")
@@ -283,7 +298,9 @@ class UserCurrency:
             else:
                 print(f"[MintyCurrency] User found for Crime: {ctx.author.id}, {ctx.author.name}")
                 try:
-                    stmt = select(ServerInfo).where(ServerInfo.user_id == ctx.author.id)
+                    stmt = select(ServerInfo).where(
+                        ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == ctx.author.id
+                    )
                     result = await db.execute(stmt)
                     user = result.scalars().first()
                     
@@ -339,20 +356,22 @@ class UserCurrency:
         async with AsyncSessionLocal() as db:
             print(f"[MintyCurrency] Crime check DB Session Opened : {ctx.author.id}")
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == ctx.author.id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == ctx.author.id
+                )
                 result = await db.execute(stmt)
                 user = result.scalars().first()
-                
+
             except Exception as e:
                 print(f"[MintyCurrency] Crime Check User Query Failed : {ctx.author.id}, Error: {e}")
                 await ctx.send("[MintyCurrency] 오류가 발생했습니다. 관리자에게 문의해주세요.")
                 return
-            
+
             if user is None:
                 print(f"[MintyCurrency] User not registered: {ctx.author.id}, {ctx.author.name}")
                 await ctx.send("[MintyCurrency] 회원가입이 필요합니다. !register 명령어를 사용해주세요.")
                 return
-            
+
             else:
                 print(f"[MintyCurrency] User found for Transfer: {ctx.author.id}, {ctx.author.name}")
                 # 송금 로직 구현
@@ -378,7 +397,9 @@ class UserCurrency:
                         return
 
                     try:
-                        stmt = select(ServerInfo).where(ServerInfo.user_id == recipient.id)
+                        stmt = select(ServerInfo).where(
+                            ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == recipient.id
+                        )
                         result = await db.execute(stmt)
                         recipient_user = result.scalars().first()
 
@@ -410,7 +431,12 @@ class UserCurrency:
             async with AsyncSessionLocal() as db:
                 print(f"[MintyCurrency] Leaderboard check DB Session Opened : {ctx.author.id}")
                 try:
-                    stmt = select(ServerInfo).order_by(ServerInfo.user_balance.desc()).limit(10)
+                    stmt = (
+                        select(ServerInfo)
+                        .where(ServerInfo.guild_id == ctx.guild.id)
+                        .order_by(ServerInfo.user_balance.desc())
+                        .limit(10)
+                    )
                     result = await db.execute(stmt)
                     top_users = result.scalars().all()
 
@@ -458,14 +484,16 @@ class UserCurrency:
         async with AsyncSessionLocal() as db:
             try:
                 # 대상 사용자 찾기
-                stmt = select(ServerInfo).where(ServerInfo.user_id == target_member.id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == target_member.id
+                )
                 result = await db.execute(stmt)
                 target_user = result.scalars().first()
-                
+
                 if target_user is None:
                     await ctx.send(f"[MintyCurrency] {target_member.name}님이 회원가입되어 있지 않습니다.")
                     return
-                
+
                 # 돈 지급
                 try:
                     current_balance = int(target_user.user_balance) if target_user.user_balance else 0
@@ -507,14 +535,16 @@ class UserCurrency:
         async with AsyncSessionLocal() as db:
             try:
                 # 대상 사용자 찾기
-                stmt = select(ServerInfo).where(ServerInfo.user_id == target_member.id)
+                stmt = select(ServerInfo).where(
+                    ServerInfo.guild_id == ctx.guild.id, ServerInfo.user_id == target_member.id
+                )
                 result = await db.execute(stmt)
                 target_user = result.scalars().first()
-                
+
                 if target_user is None:
                     await ctx.send(f"[MintyCurrency] {target_member.name}님이 회원가입되어 있지 않습니다.")
                     return
-                
+
                 # 돈 차감
                 try:
                     current_balance = int(target_user.user_balance) if target_user.user_balance else 0

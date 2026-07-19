@@ -1,30 +1,42 @@
+from discord.ext import commands
+
 from src import MintyBot
 
 from lib.sqlalchemy_lib.model import Base
 from lib.sqlalchemy_lib.engine import AsyncSessionLocal
-from src.lib.MintyCurrency_shop_lib import set_item, shop_view, shop_add_item, shop_remove_item, set_item_name, set_item_price, set_item_description,shop_initialize,search_item
+from src.lib.MintyCurrency_shop_lib import (
+    set_item, shop_view, shop_add_item, shop_remove_item, set_item_name, set_item_price,
+    set_item_description, shop_initialize, search_item, shop_buy_item, shop_view_inventory,
+)
 
 client = MintyBot.client
 
 #redesign shop commands
 @client.command()
+@commands.guild_only()
 async def shop(ctx, command: str = None, option1: str = None, option2: str = None, option3: str = None):
     """Handles shop-related commands.
     :param ctx: The context of the command.
     :param command: The specific shop command to execute.
-    
+
     :return: None
     :rtype: None
     """
     print(f"shop command invoked with command: {command}, option1: {option1}, option2: {option2}, option3: {option3}")
     if command is None:
-        await ctx.send("Available shop commands: view, add, remove, set_name, set_price, set_description, search, initialize.")
+        await ctx.send("Available shop commands: view, buy, inventory, add, remove, set_name, set_price, set_description, search, initialize.")
         return
 
     command = command.lower()
 
     if command == "view":
         await shop_view(ctx)
+
+    elif command in ("buy", "purchase"):
+        await shop_buy_item(ctx, option1)
+
+    elif command in ("inventory", "inven"):
+        await shop_view_inventory(ctx)
 
     elif command == "add":
         await shop_add_item(ctx, option1, option2, option3)
@@ -41,7 +53,7 @@ async def shop(ctx, command: str = None, option1: str = None, option2: str = Non
     elif command == "initialize":
         await shop_initialize(ctx)
     else:
-        await ctx.send(f"Unknown shop command: {command}. Available commands: view, add, remove, set_name, set_price, set_description, search, initialize.")
+        await ctx.send(f"Unknown shop command: {command}. Available commands: view, buy, inventory, add, remove, set_name, set_price, set_description, search, initialize.")
 
 
 

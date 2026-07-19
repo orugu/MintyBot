@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}MintyBot 관리 대시보드{% endblock %}</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+         background: #1e2124; color: #e6e6e6; margin: 0; padding: 0 0 60px; }
+  header { background: #2c2f33; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+  header a { color: #fff; text-decoration: none; font-weight: 700; }
+  main { max-width: 780px; margin: 32px auto; padding: 0 20px; }
+  h1, h2 { color: #fff; }
+  .card { background: #2c2f33; border-radius: 10px; padding: 24px; margin-bottom: 20px; }
+  .guild-list a { display: block; background: #2c2f33; padding: 16px 20px; border-radius: 8px;
+                  margin-bottom: 10px; color: #fff; text-decoration: none; }
+  .guild-list a:hover { background: #34383d; }
+  label { display: block; margin-top: 16px; font-weight: 600; color: #b9bbbe; }
+  input[type=text], input[type=number], textarea, select {
+    width: 100%; box-sizing: border-box; padding: 8px 10px; margin-top: 6px;
+    border-radius: 6px; border: 1px solid #40444b; background: #40444b; color: #fff;
+  }
+  textarea { min-height: 70px; }
+  button { margin-top: 20px; background: #5865F2; color: #fff; border: none; padding: 10px 20px;
+           border-radius: 6px; cursor: pointer; font-weight: 600; }
+  button:hover { background: #4752c4; }
+  button.danger { background: #ed4245; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+  .checkbox-row input { width: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #40444b; }
+  .flash { background: #3ba55d; color: #fff; padding: 10px 16px; border-radius: 6px; margin-bottom: 16px; }
+  .muted { color: #96989d; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<header>
+  <a href="/dashboard">🌱 MintyBot 관리 대시보드</a>
+  {% if user %}<span class="muted">{{ user.username }} &nbsp;|&nbsp; <a href="/logout" style="color:#ed4245;">로그아웃</a></span>{% endif %}
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

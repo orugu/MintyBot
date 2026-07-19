@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/dashboard/{{ guild.id }}" class="muted">&larr; {{ guild.name }} 설정</a></p>
+<h1>🛒 {{ guild.name }} 상점</h1>
+
+{% if saved %}<div class="flash">저장되었습니다.</div>{% endif %}
+
+<div class="card">
+  <h2>아이템 목록</h2>
+  {% if items %}
+  <table>
+    <tr><th>이름</th><th>가격</th><th>타입</th><th>값</th><th></th></tr>
+    {% for item in items %}
+    <tr>
+      <td>{{ item.item_name }}</td>
+      <td>{{ item.item_price }}</td>
+      <td>{{ item.item_type }}</td>
+      <td>
+        {% if item.item_type == 'card_color' %}
+        <span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:{{ item.item_value }};vertical-align:middle;"></span>
+        {{ item.item_value }}
+        {% endif %}
+      </td>
+      <td>
+        <form method="post" action="/dashboard/{{ guild.id }}/shop/{{ item.item_id }}/delete" style="display:inline;">
+          <button type="submit" class="danger" onclick="return confirm('삭제할까요?')">삭제</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">아직 등록된 아이템이 없습니다.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>아이템 추가</h2>
+  <form method="post" action="/dashboard/{{ guild.id }}/shop">
+    <label>이름</label>
+    <input type="text" name="item_name" required>
+    <label>가격 (Minty)</label>
+    <input type="number" name="item_price" min="1" required>
+    <label>설명</label>
+    <textarea name="item_description"></textarea>
+    <label>타입</label>
+    <select name="item_type" id="item_type" onchange="document.getElementById('color_row').style.display = this.value === 'card_color' ? 'block' : 'none';">
+      <option value="misc">일반(misc)</option>
+      <option value="card_color">레벨 카드 색상(card_color)</option>
+    </select>
+    <div id="color_row" style="display:none;">
+      <label>색상 (hex)</label>
+      <input type="text" name="item_value" placeholder="#ff6b6b">
+    </div>
+    <button type="submit">추가</button>
+  </form>
+</div>
+{% endblock %}

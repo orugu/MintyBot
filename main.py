@@ -1,4 +1,4 @@
-"""MintyBot v0.1.2 - Main Entry Point"""
+"""MintyBot v0.2.0 - Main Entry Point"""
 
 import os
 import sys
@@ -11,7 +11,8 @@ from dotenv import load_dotenv
 
 
 from config import minty_env
-from src import MintyBot, channel_init, etcfunction, MintyCurrency, MintyMusic, MintyCurrency_shop, MintyGame
+from src import MintyBot, channel_init, etcfunction, MintyCurrency, MintyMusic, MintyCurrency_shop, MintyGame, MintyModeration
+from src.lib import MintyModeration_lib
 from mintyrank import rank, rankprocess
 
 # Initialize environment
@@ -65,7 +66,6 @@ async def on_ready():
         
         # Database connections
         MintyBot.get_db()
-        rank.get_db()
         await MintyCurrency.MCORM_Init()
         
         # Load Gemini AI module (optional)
@@ -89,18 +89,43 @@ async def on_message(message):
     """Message event handler"""
     if message.author == client.user:
         return
-    
+
     try:
+        # Automod applies server-wide, regardless of the MintyBot-enabled channel toggle.
+        if message.guild is not None and not message.author.bot:
+            violation = await MintyModeration_lib.check_automod(message)
+            if violation:
+                try:
+                    await message.delete()
+                except discord.Forbidden:
+                    pass
+                notice = await message.channel.send(f"⚠️ {message.author.mention} 메시지가 삭제되었습니다 ({violation}).")
+                await notice.delete(delay=5)
+                await MintyModeration_lib.send_mod_log(
+                    message.guild,
+                    f"🧹 **자동모드 삭제**: {message.author} (`{message.author.id}`)\n사유: {violation}\n내용: {message.content[:200]}",
+                )
+                return
+
         # Channel validation
         if MintyBot.is_channel_enabled(message.channel.id):
             # Process rank and currency
             await rankprocess.rank_process(message)
             await MintyCurrency.Currency_process(message)
-        
+
         # Process commands
         await client.process_commands(message)
     except Exception as e:
         print(f"[MintyBot] on_message 에러: {e}")
+
+
+@client.event
+async def on_member_join(member):
+    """Send the configured welcome message, if enabled for this guild."""
+    try:
+        await MintyModeration_lib.send_welcome(member)
+    except Exception as e:
+        print(f"[MintyBot] on_member_join 에러: {e}")
 
 
 
@@ -132,6 +157,27 @@ def _register_shutdown_signals():
             pass
 
 
+async def _run_dashboard():
+    """Run the FastAPI admin dashboard alongside the bot (optional, off by default).
+
+    Never lets a dashboard failure take down the bot itself.
+    """
+    if os.getenv("DASHBOARD_ENABLE", "false").lower() != "true":
+        return
+    try:
+        import uvicorn
+        from dashboard.app import app as dashboard_app, attach_bot
+
+        attach_bot(client)
+        port = int(os.getenv("DASHBOARD_PORT", "8080"))
+        config = uvicorn.Config(dashboard_app, host="0.0.0.0", port=port, log_level="warning")
+        server = uvicorn.Server(config)
+        print(f"[MintyBot] Dashboard listening on :{port}")
+        await server.serve()
+    except Exception as e:
+        print(f"[MintyBot] Dashboard 실행 실패 (선택적): {e}")
+
+
 async def main():
     """Main entry point"""
     try:
@@ -141,7 +187,7 @@ async def main():
         discord_token = resolve_discord_token()
 
         _register_shutdown_signals()
-        await client.start(discord_token)
+        await asyncio.gather(client.start(discord_token), _run_dashboard())
     except Exception as e:
         print(f"[MintyBot] 실행 중 에러: {e}")
         raise

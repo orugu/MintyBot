@@ -1,14 +1,16 @@
-# MintyBot v0.1.2
+# MintyBot v0.2.0
 
-Discord 봇 프로젝트 - 음악 재생, 화폐 시스템, Gemini 기반 텍스트 생성 기능 제공
+Discord 봇 프로젝트 - 음악 재생, 서버별 화폐/레벨/상점 시스템, 모더레이션, Gemini 기반 텍스트 생성 기능 제공
 
 ## 주요 기능
 
 - 🎵 **MintyMusic**: YouTube 음악 재생 및 대기열 관리
-- 💰 **MintyCurrency**: 서버 내 화폐 시스템 (작업, 도박, 송금 등)
+- 💰 **MintyCurrency**: 서버별 화폐 시스템 (일하기, 송금, 상점 구매 등)
+- 📊 **MintyRank**: 서버별 레벨 시스템 + Pillow 기반 레벨 카드 이미지, 상점에서 구매한 색상으로 카드 커스터마이징
+- 🛒 **Shop**: 서버별 상점, 구매/인벤토리 지원
+- 🛡️ **Moderation**: kick/ban/timeout/warn(자동 누적 제재), 자동모드(욕설/스팸/이미지 필터), 웰컴 메시지
 - 🤖 **MintyGemini**: Gemini 기반 텍스트 생성 및 질의응답 (다중 API 키 로테이션 지원, 구 MGPT2는 `archive/`로 이동)
 - 🔊 **TTS**: 텍스트 음성 변환 (한국어/영어)
-- 📊 **MintyRank**: 사용자 랭킹 시스템
 
 ## 환경 설정
 
@@ -88,15 +90,31 @@ uv sync
 - `!stop` - 재생 중지 및 대기열 초기화
 - `!queue` - 재생 대기열 확인
 
-### 화폐 명령어
+### 화폐 명령어 (서버별로 별도 관리)
 - `!register` - 화폐 시스템 등록
 - `!daily` - 일일 보너스 획득
 - `!money` - 잔액 확인
-- `!work` - 일하기
-- `!crime` - 범죄 (고위험)
-- `!gamble` - 도박
+- `!give` - 일하기
+- `!take` - 범죄 (고위험)
 - `!transfer <유저> <금액>` - 송금
-- `!leaderboard` - 리더보드
+- `!leaderboard` - 잔액 랭킹
+- `!money add/remove @유저 금액` - 서버장 전용, 잔액 지급/차감
+
+### 상점 명령어 (서버별로 별도 관리)
+- `!shop view` - 상점 아이템 목록
+- `!shop buy <이름>` - 아이템 구매 (잔액 차감 + 인벤토리 추가)
+- `!shop inventory` - 보유 아이템 확인
+- `!shop add/remove/set` - 서버장 전용, 아이템 관리
+
+### 레벨 명령어 (서버별로 별도 관리)
+- `!rank` - 레벨 카드 이미지 (레벨/경험치/순위)
+- `!ranktop` - 서버 레벨 랭킹 TOP 10
+- `!card color <아이템 이름>` - 상점에서 구매한 색상 프리셋으로 레벨 카드 색 변경
+
+### 모더레이션 / 서버 설정
+- `!kick`, `!ban`, `!timeout`, `!warn`, `!warnings`, `!clear` - 각 권한(kick/ban/moderate/manage_messages) 보유자만 사용 가능
+- 경고 누적 시 자동 제재(`!settings warnaction`으로 설정) - timeout/kick/ban 중 선택
+- `!settings` - 웰컴 메시지, 모더레이션 로그 채널, 레벨업 메시지, 자동모드(욕설/스팸/이미지 필터) 설정
 
 ### Gemini 명령어
 - `!generation <텍스트>` - 텍스트 생성 (`-voice` 붙이면 TTS로도 재생)
@@ -109,6 +127,17 @@ uv sync
 ---
 
 ## 패치노트
+
+### v0.2.0 (2026-07-19)
+- **서버별 데이터 분리**: 화폐(`serverinfo`)/상점(`servershopinfo`)/레벨(`user_rank`)이 더 이상 유저당 전역 공유가 아니라 `guild_id` 기준으로 서버마다 독립적으로 관리됨 (기존 데이터는 5개 서버 모두에 1회성 시드)
+- **레벨 시스템 재구성**: `mintyrank`를 raw-mariadb에서 SQLAlchemy 비동기 방식으로 전면 재작성, `!ranktop` 리더보드 추가, 레벨업 시 한 메시지에서 여러 레벨을 동시에 올릴 수 있도록 수정
+- **레벨 카드**: `!rank`가 텍스트 대신 Pillow로 렌더링한 이미지 카드(아바타/레벨/경험치 바/서버 순위)를 응답. 카드 강조색은 `!card color <아이템>`으로 변경 가능
+- **상점 구매/인벤토리**: `!shop buy`/`!shop inventory` 추가. `card_color` 타입 아이템을 상점에 등록하면 유저가 구매해 레벨 카드 색을 바꿀 수 있음
+- **모더레이션**: `!kick`/`!ban`/`!timeout`/`!warn`/`!warnings`/`!clear` 추가, 경고 누적 시 자동 제재(timeout/kick/ban) 지원
+- **자동모드**: 욕설 필터, 스팸(도배) 필터, 이미지 첨부 필터 - 서버별로 켜고 끌 수 있음
+- **웰컴 메시지**: 신규 멤버 입장 시 서버별로 설정한 채널/문구로 환영 메시지 전송 (`{user}`, `{server}` 플레이스홀더 지원)
+- **`!settings`**: 웰컴/모더레이션 로그/레벨업 메시지/자동모드/경고 자동제재를 Discord 명령어로 바로 설정 가능
+- DB 마이그레이션 스크립트: `scripts/migrate_v0.2.0_guild_scoping.sql` (재실행 안전, 실행 전 3개 DB 전체 백업 완료)
 
 ### v0.1.2 (2026-07-19)
 - MGPT2 → Gemini 전환: 로컬 distilGPT2 모듈(`MGPT2/`, `MintyGPT2.py`)을 `archive/`로 백업하고, `Gemini/` + `MintyGemini.py`로 `!generation`/`!question` 재구현

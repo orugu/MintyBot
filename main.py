@@ -1,9 +1,10 @@
-"""MintyBot v0.1.1_rc1 - Main Entry Point"""
+"""MintyBot v0.1.2 - Main Entry Point"""
 
 import os
 import sys
 import asyncio
 import atexit
+import signal
 
 import discord
 from dotenv import load_dotenv
@@ -67,13 +68,15 @@ async def on_ready():
         rank.get_db()
         await MintyCurrency.MCORM_Init()
         
-        # Load MGPT2 models (optional)
+        # Load Gemini AI module (optional)
         try:
-            if os.getenv("MGPT2_Enable", "false").lower() == "true":
-                from MGPT2 import MGPT2_function
-                await MGPT2_function.initialize()
+            if os.getenv("GEMINI_ENABLE", "false").lower() == "true":
+                import MintyGemini  # noqa: F401  (registers !generation/!question commands)
+                print("[MintyBot] Gemini 모듈 로드 완료")
+            else:
+                print("[MintyBot] GEMINI_ENABLE=false, Gemini 모듈 로드 건너뜀")
         except Exception as e:
-            print(f"[MintyBot] MGPT2 로드 실패 (선택적): {e}")
+            print(f"[MintyBot] Gemini 로드 실패 (선택적): {e}")
         
         print("[MintyBot] 모든 초기화 완료")
     except Exception as e:
@@ -111,14 +114,33 @@ def on_exit():
     print("[MintyBot] 프로그램 종료")
 
 
+def _register_shutdown_signals():
+    """Trigger a graceful client.close() on SIGTERM/SIGINT (e.g. `docker stop`).
+
+    Without this, Python's default SIGTERM handling skips atexit hooks, so
+    on_exit()/engine.dispose() below would never run on container shutdown.
+    """
+    loop = asyncio.get_running_loop()
+    for sig_name in ("SIGTERM", "SIGINT"):
+        sig = getattr(signal, sig_name, None)
+        if sig is None:
+            continue
+        try:
+            loop.add_signal_handler(sig, lambda: asyncio.ensure_future(client.close()))
+        except NotImplementedError:
+            # add_signal_handler isn't available on some platforms (e.g. Windows).
+            pass
+
+
 async def main():
     """Main entry point"""
     try:
         atexit.register(on_exit)
         load_dotenv()
-        
+
         discord_token = resolve_discord_token()
-        
+
+        _register_shutdown_signals()
         await client.start(discord_token)
     except Exception as e:
         print(f"[MintyBot] 실행 중 에러: {e}")

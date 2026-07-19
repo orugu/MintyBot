@@ -8,7 +8,7 @@ load_dotenv()
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN", "")
 FFMPEG_PATH = os.getenv("FFMPEG_PATH", "/usr/bin/ffmpeg")
 COMMAND_PREFIX = os.getenv("COMMAND_PREFIX", "!")
-MGPT2_ENABLE = os.getenv("MGPT2_Enable", os.getenv("MGPT2_ENABLE", "false")).lower() == "true"
+GEMINI_ENABLE = os.getenv("GEMINI_ENABLE", "false").lower() == "true"
 
 # Database defaults (not secrets)
 MINTYBOT_DB_HOST = os.getenv("MINTYBOT_DB_HOST", "localhost")

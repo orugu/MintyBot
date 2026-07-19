@@ -97,7 +97,11 @@ class UserCurrency:
         async with AsyncSessionLocal() as db:
             print(f"[MintyCurrency] Daily Check DB Session Opened : {ctx.author.id}")
             try:
-                stmt = select(ServerInfo).where(ServerInfo.user_id == ctx.author.id)
+                # with_for_update(): row-lock this user's record so a second
+                # concurrent !daily (double click, duplicate message event) blocks
+                # until this transaction commits, instead of both reading the
+                # same last_login and double-awarding the bonus.
+                stmt = select(ServerInfo).where(ServerInfo.user_id == ctx.author.id).with_for_update()
                 result = await db.execute(stmt)
                 user = result.scalars().first()
                 

@@ -24,3 +24,4 @@ mariadb
 imageio-ffmpeg>=0.4.8
 SQLAlchemy>=2.0
 asyncmy>=0.2.11
+google-genai>=1.0.0

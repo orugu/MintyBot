@@ -1,0 +1,15 @@
+# 로컬 개발/테스트용 오버레이. compose.yml과 함께 사용하세요:
+#   docker compose -f compose.yml -f compose.dev.yml up --build
+#
+# 호스트 코드를 그대로 컨테이너에 bind-mount해서 코드 수정 시 이미지를 다시
+# 빌드하지 않아도 되도록 합니다. 컨테이너를 호스트와 같은 UID/GID로 실행해
+# 호스트 소유 파일에 대한 쓰기 권한 문제를 피합니다.
+services:
+  discord-bot:
+    container_name: mintybot_v0.1.1_dev
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      - BOT_ENV=test
+    volumes:
+      - .:/app
+    command: ["python", "main.py"]
